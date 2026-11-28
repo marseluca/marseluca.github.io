@@ -93,7 +93,10 @@ main{padding:14px 16px 20px;max-width:620px;margin:0 auto}
 .info{flex:1;min-width:0}
 .info .n{font-weight:600;font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .info .d{font-size:.8rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.info .st{font-size:.76rem;margin-top:1px}
+.info .nota{font-size:.78rem;color:var(--muted);opacity:.9;margin-top:2px;line-height:1.35}
+.info .tag{display:inline-block;background:var(--surface2);border-radius:6px;padding:0 6px;font-size:.68rem;
+  font-weight:600;color:var(--muted);vertical-align:1px;letter-spacing:.02em}
+.info .st{font-size:.76rem;margin-top:3px}
 .st.ok{color:var(--done)}
 .st.late{color:var(--late);font-weight:600}
 .st.skip{color:var(--muted)}
@@ -201,113 +204,134 @@ svg{display:block}
    Diego - Terapie
    App installabile per tenere il conto dei farmaci: cosa prende, quando
    l'ha preso, quando tocca la prossima dose.
+   Niente orari precisi: le dosi stanno in tre fasce, mattina / in giornata
+   / sera. Prima delle 13 e' mattina, dopo e' sera.
    Tutti i dati restano su questo telefono (localStorage). Nessun server.
    ========================================================================= */
 
 const LS = 'diego.v1';
 const PAL = ['#2F6F62', '#37699E', '#7A54AE', '#A86224', '#A8402B', '#4F8233', '#227E85', '#8A5247'];
-const GRACE = 15 * 60 * 1000;          // dopo 15 min una dose non data e' "in ritardo"
 const RAVVIC = 60 * 60 * 1000;         // avviso se due dosi dello stesso farmaco a meno di 1h
+
+/* Le tre fasce della giornata.
+   limite = quando una dose non ancora segnata diventa "in ritardo"
+   ora    = l'orario di comodo usato solo per i promemoria nel calendario */
+const SLOT = {
+  mattina: { nome: 'Mattina', quando: 'la mattina', di: 'della mattina', oggi: 'stamattina', ord: 1, limite: '13:00', ora: '09:00' },
+  giorno: { nome: 'In giornata', quando: 'in giornata', di: 'della giornata', oggi: 'oggi in giornata', ord: 2, limite: '22:00', ora: '12:00' },
+  sera: { nome: 'Sera', quando: 'la sera', di: 'della sera', oggi: 'stasera', ord: 3, limite: '23:00', ora: '20:00' }
+};
+const SLOTS = ['mattina', 'giorno', 'sera'];
 
 /* =========================================================================
    ELENCO DEI FARMACI
-   Si aggiorna qui, nel codice: l'app non ha piu' il modulo per aggiungerli.
+   Si aggiorna qui, nel codice: l'app non ha il modulo per aggiungerli.
    Campi di una voce:
      id          stringa fissa e unica. NON va piu' cambiata dopo il primo
                  uso: lo storico delle dosi e' agganciato a questo id.
      nome        come lo chiami tu
-     dose        testo libero, es. '1 compressa da 100 mg', '0,4 ml'
-     via         'Bocca' | 'Sotto.' | 'Occhi' | 'Orecchie' | 'Pelle' | 'Vena' | 'Altro'
-     tipo        'prog' = a orari fissi, 'bisogno' = solo quando serve
-     orari       ['08:00','20:00']  (solo per tipo 'prog')
+     dose        testo libero, es. '2 compresse', '3 ml di sciroppo'
+     via         'Bocca' (non viene mostrata) oppure 'Spray', 'Sotto.', ...
+     tipo        'prog' = dose prevista, 'bisogno' = solo quando serve
+     quando      ['mattina'], ['sera'], ['giorno'], ['mattina','sera']
+     ordine      per ordinare dentro la fascia (default 50: piu' basso = prima)
      ogniGiorni  1 = tutti i giorni, 2 = a giorni alterni, 7 = settimanale
-     inizio      'AAAA-MM-GG' (serve anche come riferimento per ogniGiorni)
-     fine        'AAAA-MM-GG' oppure '' se la terapia non ha una fine
-     note        promemoria, es. 'a stomaco pieno'
-     colore      0-7, indice della tavolozza PAL qui sopra
-     attivo      false per sospendere una terapia senza perdere lo storico
+     colore      0-7, indice della tavolozza PAL
+     note        promemoria, mostrato anche sulla dose del giorno
+     attivo      false per sospendere senza perdere lo storico
+
+   Quando comincia e quando finisce:
+     inizio      'AAAA-MM-GG' se la terapia e' gia' partita.
+                 Se manca, la terapia compare fra quelle "da iniziare" e
+                 parte dal giorno in cui tocchi il pulsante Inizia.
+     giorni      quanti giorni dura (fine calcolata da sola)
+     volte       con ogniGiorni > 1: quante dosi in tutto
+     fine        'AAAA-MM-GG' per forzare una data di fine
+     segue       id della terapia dopo la quale parte, il giorno seguente
+     pausa       giorni di stacco in piu' prima di partire (con 'segue')
+     conIl       id della terapia insieme alla quale parte
+     fineCon     id della terapia insieme alla quale finisce
+     senza nessuno di questi campi di durata: terapia senza fine
    ========================================================================= */
 const FARMACI = [
 
   /* --- gia' in corso --------------------------------------------------- */
   {
-    id: 'brospet', nome: 'Brospet', dose: '2 compresse', via: 'Bocca',
-    tipo: 'prog', orari: ['08:00', '20:00'], ogniGiorni: 1,
-    inizio: '2026-11-24', fine: '2026-12-03',
+    id: 'brospet', nome: 'Brospet', dose: '2 compresse',
+    tipo: 'prog', quando: ['mattina', 'sera'],
+    inizio: '2026-11-24', giorni: 10,
     note: 'Compresse non divisibili: 2 intere a dose. Iniziato la sera del 24.', colore: 0
   },
   {
-    id: 'profluid', nome: 'Profluid Pet', dose: '3 ml di sciroppo', via: 'Bocca',
-    tipo: 'prog', orari: ['08:00'], ogniGiorni: 1,
-    inizio: '2026-11-25', fine: '2026-12-09',
+    id: 'profluid', nome: 'Profluid Pet', dose: '3 ml di sciroppo',
+    tipo: 'prog', quando: ['giorno'],
+    inizio: '2026-11-25', giorni: 15,
     note: '', colore: 6
   },
 
-  /* --- stomaco: va dato per primo -------------------------------------- */
+  /* --- stomaco: va dato per primo, dura quanto il cortisone ------------- */
   {
-    id: 'omeprazolo', nome: 'Omeprazolo', dose: '1 compressa', via: 'Bocca',
-    tipo: 'prog', orari: ['07:30'], ogniGiorni: 1,
-    inizio: '2026-11-29', fine: '2026-12-19',
-    note: 'Sempre il primo della mattina, mezz’ora prima degli altri. Dura quanto il Deltacortene.', colore: 3
+    id: 'omeprazolo', nome: 'Omeprazolo', dose: '1 compressa',
+    tipo: 'prog', quando: ['mattina'], ordine: 10,
+    conIl: 'deltacortene-1', fineCon: 'deltacortene-4',
+    note: 'Il primo della mattina, prima di tutti gli altri.', colore: 3
   },
 
-  /* --- cortisone a scalare: quattro fasi di seguito --------------------- */
+  /* --- cortisone a scalare: parte la fase 1, le altre vanno dietro ------ */
   {
-    id: 'deltacortene-1', nome: 'Deltacortene', dose: '1 compressa', via: 'Bocca',
-    tipo: 'prog', orari: ['08:00'], ogniGiorni: 1,
-    inizio: '2026-11-29', fine: '2026-12-05',
+    id: 'deltacortene-1', nome: 'Deltacortene', dose: '1 compressa',
+    tipo: 'prog', quando: ['mattina'], ordine: 20,
+    giorni: 7,
     note: 'Fase 1 di 4: dose piena per 7 giorni. A stomaco pieno, dopo l’Omeprazolo.', colore: 4
   },
   {
-    id: 'deltacortene-2', nome: 'Deltacortene', dose: 'mezza compressa', via: 'Bocca',
-    tipo: 'prog', orari: ['08:00'], ogniGiorni: 1,
-    inizio: '2026-12-06', fine: '2026-12-10',
+    id: 'deltacortene-2', nome: 'Deltacortene', dose: 'mezza compressa',
+    tipo: 'prog', quando: ['mattina'], ordine: 20,
+    segue: 'deltacortene-1', giorni: 5,
     note: 'Fase 2 di 4: mezza compressa per 5 giorni. A stomaco pieno.', colore: 4
   },
   {
-    id: 'deltacortene-3', nome: 'Deltacortene', dose: 'un quarto di compressa', via: 'Bocca',
-    tipo: 'prog', orari: ['08:00'], ogniGiorni: 1,
-    inizio: '2026-12-11', fine: '2026-12-13',
+    id: 'deltacortene-3', nome: 'Deltacortene', dose: 'un quarto di compressa',
+    tipo: 'prog', quando: ['mattina'], ordine: 20,
+    segue: 'deltacortene-2', giorni: 3,
     note: 'Fase 3 di 4: un quarto di compressa per 3 giorni. A stomaco pieno.', colore: 4
   },
   {
-    id: 'deltacortene-4', nome: 'Deltacortene', dose: 'un ottavo di compressa', via: 'Bocca',
-    tipo: 'prog', orari: ['08:00'], ogniGiorni: 2,
-    inizio: '2026-12-15', fine: '2026-12-19',
-    note: 'Fase 4 di 4: un ottavo a giorni alterni, 3 volte (15, 17 e 19 dicembre). Poi finita.', colore: 4
+    id: 'deltacortene-4', nome: 'Deltacortene', dose: 'un ottavo di compressa',
+    tipo: 'prog', quando: ['mattina'], ordine: 20,
+    segue: 'deltacortene-3', pausa: 1, ogniGiorni: 2, volte: 3,
+    note: 'Fase 4 di 4: un ottavo a giorni alterni, 3 volte. Poi la terapia e’ finita.', colore: 4
   },
 
   /* --- le altre terapie ------------------------------------------------- */
   {
-    id: 'cistopiu', nome: 'Cistopiù', dose: '3 compresse', via: 'Bocca',
-    tipo: 'prog', orari: ['08:00', '20:00'], ogniGiorni: 1,
-    inizio: '2026-11-29', fine: '2026-12-28',
+    id: 'cistopiu', nome: 'Cistopiù', dose: '3 compresse',
+    tipo: 'prog', quando: ['mattina', 'sera'],
+    giorni: 30,
     note: '', colore: 1
   },
   {
-    id: 'legart', nome: 'Legart maxi', dose: '1 compressa', via: 'Bocca',
-    tipo: 'prog', orari: ['08:00'], ogniGiorni: 1,
-    inizio: '2026-11-29', fine: '2027-01-27',
+    id: 'legart', nome: 'Legart maxi', dose: '1 compressa',
+    tipo: 'prog', quando: ['giorno'],
+    giorni: 60,
     note: '', colore: 5
   },
   {
-    id: 'miraclin', nome: 'Miraclin', dose: '2 compresse', via: 'Bocca',
-    tipo: 'prog', orari: ['08:00'], ogniGiorni: 1,
-    inizio: '2026-11-29', fine: '2026-12-08',
+    id: 'miraclin', nome: 'Miraclin', dose: '2 compresse',
+    tipo: 'prog', quando: ['giorno'],
+    giorni: 10,
     note: '', colore: 2
   },
 
   /* --- inalatori: prima il Ventolin, 5 minuti dopo il Fluspiral --------- */
   {
     id: 'ventolin', nome: 'Ventolin', dose: '2 spruzzi', via: 'Spray',
-    tipo: 'prog', orari: ['08:00', '20:00'], ogniGiorni: 1,
-    inizio: '2026-11-29', fine: '',
+    tipo: 'prog', quando: ['mattina', 'sera'], ordine: 60,
     note: 'Va prima del Fluspiral.', colore: 7
   },
   {
     id: 'fluspiral', nome: 'Fluspiral', dose: '1 spruzzo', via: 'Spray',
-    tipo: 'prog', orari: ['08:05', '20:05'], ogniGiorni: 1,
-    inizio: '2026-11-29', fine: '',
+    tipo: 'prog', quando: ['mattina', 'sera'], ordine: 61,
     note: '5 minuti dopo il Ventolin.', colore: 7
   }
 
@@ -315,7 +339,7 @@ const FARMACI = [
 
 /* ---------- stato (solo quello che si crea usando l'app) ---------- */
 function vuoto() {
-  return { v: 1, cane: { nome: 'Diego', note: '' }, log: {}, extra: [], notifiche: false, backup: null };
+  return { v: 2, cane: { nome: 'Diego', note: '' }, avvii: {}, log: {}, extra: [], notifiche: false, backup: null };
 }
 let S = carica();
 function carica() {
@@ -323,8 +347,9 @@ function carica() {
     const r = JSON.parse(localStorage.getItem(LS));
     if (r && typeof r === 'object') {
       const s = Object.assign(vuoto(), r);
-      delete s.farmaci;                 // l'elenco ora vive nel codice, non nel telefono
+      delete s.farmaci;                 // l'elenco vive nel codice, non nel telefono
       if (!s.log || typeof s.log !== 'object') s.log = {};
+      if (!s.avvii || typeof s.avvii !== 'object') s.avvii = {};
       if (!Array.isArray(s.extra)) s.extra = [];
       return s;
     }
@@ -332,6 +357,7 @@ function carica() {
   return vuoto();
 }
 function salva() {
+  memoP = {};
   try { localStorage.setItem(LS, JSON.stringify(S)); }
   catch (e) { toast('Memoria piena: i dati non sono stati salvati'); }
 }
@@ -346,9 +372,11 @@ const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.get
 const oggiYmd = () => ymd(new Date());
 function ymdOff(n) { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return ymd(d); }
 function parseYmd(s) { const p = String(s).split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); }
+function addGiorni(ds, n) { const d = parseYmd(ds); d.setDate(d.getDate() + n); return ymd(d); }
 function alleOre(dateStr, t) { const d = parseYmd(dateStr); const p = t.split(':').map(Number); d.setHours(p[0], p[1] || 0, 0, 0); return d; }
 function diffGiorni(a, b) { return Math.round((parseYmd(a) - parseYmd(b)) / 86400000); }
 const hhmm = d => pad(d.getHours()) + ':' + pad(d.getMinutes());
+const slotDiOra = d => d.getHours() < 13 ? 'mattina' : 'sera';
 
 function etichettaGiorno(ds) {
   const d = diffGiorni(ds, oggiYmd());
@@ -360,14 +388,16 @@ function etichettaGiorno(ds) {
 function dataLunga(ds) {
   return parseYmd(ds).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
 }
-function fraQuanto(ms) {
-  const m = Math.round(ms / 60000);
-  if (m <= 0) return 'adesso';
-  if (m < 60) return 'tra ' + m + ' min';
-  const h = Math.floor(m / 60), r = m % 60;
-  if (h < 24) return 'tra ' + h + 'h' + (r ? ' ' + r + 'm' : '');
-  const g = Math.round(h / 24);
-  return 'tra ' + g + (g === 1 ? ' giorno' : ' giorni');
+function dataBreve(ds) {
+  return parseYmd(ds).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' });
+}
+/* "stasera", "domani mattina", "mercoledi' in giornata" */
+function etichettaFascia(ds, slot) {
+  const d = diffGiorni(ds, oggiYmd());
+  if (d === 0) return SLOT[slot].oggi;
+  if (d === 1) return 'domani ' + (slot === 'giorno' ? 'in giornata' : SLOT[slot].nome.toLowerCase());
+  const g = parseYmd(ds).toLocaleDateString('it-IT', { weekday: 'long' });
+  return g + ' ' + (slot === 'giorno' ? 'in giornata' : SLOT[slot].nome.toLowerCase());
 }
 function quantoFa(ms) {
   const m = Math.round(ms / 60000);
@@ -377,12 +407,6 @@ function quantoFa(ms) {
   if (h < 24) return h + 'h' + (r ? ' ' + r + 'm' : '') + ' fa';
   const g = Math.round(h / 24);
   return g + (g === 1 ? ' giorno fa' : ' giorni fa');
-}
-function durata(ms) {
-  const m = Math.round(Math.abs(ms) / 60000);
-  if (m < 60) return m + ' min';
-  const h = Math.floor(m / 60), r = m % 60;
-  return h + 'h' + (r ? ' ' + r + 'm' : '');
 }
 
 /* ---------- utilita' ---------- */
@@ -404,57 +428,102 @@ const I = {
   tempo: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2" stroke-linecap="round"/></svg>',
   salta: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>',
   undo: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 10h11a5 5 0 0 1 0 10h-4"/><path d="M7 6l-4 4 4 4"/></svg>',
-  edit: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
   cal: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
   campana: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10.5 21a2 2 0 0 0 3 0"/></svg>',
   giu: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M4 21h16"/></svg>',
   su: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 21h16"/></svg>',
   copia: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>',
-  pausa: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 5v14M15 5v14"/></svg>',
   play: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 4l14 8-14 8z"/></svg>',
   cest: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>',
   piu: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'
 };
 
 /* =========================================================================
-   Occorrenze (le dosi previste di un giorno)
+   Quando comincia e quando finisce una terapia
+   ========================================================================= */
+let memoP = {};
+function periodo(f) {
+  if (!f) return null;
+  if (memoP[f.id] !== undefined) return memoP[f.id];
+  memoP[f.id] = null;                                  // taglia eventuali anelli
+  let inizio = null;
+  if (f.inizio) inizio = f.inizio;
+  else if (f.segue) { const p = periodo(byId(f.segue)); if (p && p.fine) inizio = addGiorni(p.fine, 1 + (f.pausa || 0)); }
+  else if (f.conIl) { const p = periodo(byId(f.conIl)); if (p) inizio = p.inizio; }
+  else if (S.avvii[f.id]) inizio = S.avvii[f.id];
+  if (!inizio) return null;
+
+  let fine = '';
+  if (f.fine) fine = f.fine;
+  else if (f.fineCon) { const p = periodo(byId(f.fineCon)); fine = p ? p.fine : ''; }
+  else if (f.volte && (f.ogniGiorni || 1) > 1) fine = addGiorni(inizio, (f.volte - 1) * f.ogniGiorni);
+  else if (f.giorni) fine = addGiorni(inizio, f.giorni - 1);
+
+  memoP[f.id] = { inizio: inizio, fine: fine };
+  return memoP[f.id];
+}
+const iniziabile = f => !f.inizio && !f.segue && !f.conIl && !S.avvii[f.id];
+const inAttesa = f => (!!f.segue || !!f.conIl) && !periodo(f);
+const finita = f => { const p = periodo(f); return !!(p && p.fine && p.fine < oggiYmd()); };
+function inCorso(f) {
+  if (f.attivo === false) return false;
+  const p = periodo(f);
+  return !!p && !finita(f);
+}
+function daIniziare() { return FARMACI.filter(f => f.attivo !== false && (iniziabile(f) || inAttesa(f))); }
+
+function iniziaTerapia(id, ds) {
+  const f = byId(id);
+  if (!f) return;
+  S.avvii[id] = ds || oggiYmd();
+  salva(); aggiorna();
+  const p = periodo(f);
+  undoDati = { tipo: 'avvio', id: id };
+  toast(f.nome + ': iniziata' + (p && p.fine ? ', fino al ' + dataBreve(p.fine) : ''), 'Annulla', annulla);
+}
+
+/* =========================================================================
+   Le dosi previste di un giorno
    ========================================================================= */
 function occorrenze(ds) {
   const out = [];
   for (const f of FARMACI) {
     if (f.attivo === false || f.tipo !== 'prog') continue;
-    if (f.inizio && ds < f.inizio) continue;
-    if (f.fine && ds > f.fine) continue;
+    const p = periodo(f);
+    if (!p || ds < p.inizio) continue;
+    if (p.fine && ds > p.fine) continue;
     const og = Math.max(1, f.ogniGiorni || 1);
-    if (og > 1 && f.inizio) {
-      const d = diffGiorni(ds, f.inizio);
+    if (og > 1) {
+      const d = diffGiorni(ds, p.inizio);
       if (((d % og) + og) % og !== 0) continue;
     }
-    for (const t of (f.orari || [])) {
-      out.push({ f: f, date: ds, time: t, when: alleOre(ds, t), key: f.id + '|' + ds + '|' + t });
+    for (const s of (f.quando || [])) {
+      out.push({ f: f, date: ds, slot: s, key: f.id + '|' + ds + '|' + s });
     }
   }
-  out.sort((a, b) => a.when - b.when || a.f.nome.localeCompare(b.f.nome));
+  out.sort((a, b) => SLOT[a.slot].ord - SLOT[b.slot].ord ||
+    (a.f.ordine || 50) - (b.f.ordine || 50) || a.f.nome.localeCompare(b.f.nome));
   return out;
 }
+const scadenza = o => alleOre(o.date, SLOT[o.slot].limite).getTime();
 function stato(o, now) {
   const l = S.log[o.key];
   if (l && l.skip) return 'salt';
   if (l) return 'fatta';
-  return o.when.getTime() < now - GRACE ? 'tardi' : 'attesa';
+  return scadenza(o) < now ? 'tardi' : 'attesa';
 }
 function inRitardoOggi() {
   const now = Date.now();
   return occorrenze(oggiYmd()).filter(o => stato(o, now) === 'tardi');
 }
-function prossima() {
+/* il primo gruppo di dosi ancora da dare, fascia per fascia */
+function prossime() {
   const now = Date.now();
-  for (let i = 0; i < 14; i++) {
+  for (let i = 0; i < 90; i++) {
     const ds = ymdOff(i);
-    const list = occorrenze(ds).filter(o => o.when.getTime() >= now - GRACE && !S.log[o.key]);
-    if (list.length) {
-      const t0 = list[0].when.getTime();
-      return list.filter(o => o.when.getTime() === t0);
+    for (const s of SLOTS) {
+      const g = occorrenze(ds).filter(o => o.slot === s && !S.log[o.key] && scadenza(o) >= now);
+      if (g.length) return g;
     }
   }
   return [];
@@ -469,7 +538,7 @@ function ultimaAssunzione(fid) {
 }
 
 /* =========================================================================
-   Azioni
+   Azioni sulle dosi
    ========================================================================= */
 function segnaPresa(key, at, forza) {
   const fid = key.split('|')[0];
@@ -494,6 +563,7 @@ function annulla() {
   if (!undoDati) return;
   if (undoDati.tipo === 'log') delete S.log[undoDati.key];
   if (undoDati.tipo === 'extra') S.extra = S.extra.filter(e => e.id !== undoDati.id);
+  if (undoDati.tipo === 'avvio') delete S.avvii[undoDati.id];
   undoDati = null; salva(); aggiorna(); chiudiToast();
 }
 function doseExtra(fid, at, nota, forza) {
@@ -513,7 +583,7 @@ function doseExtra(fid, at, nota, forza) {
 /* =========================================================================
    Render
    ========================================================================= */
-function aggiorna() { renderHeader(); renderMain(); renderTabs(); programmaNotifiche(); }
+function aggiorna() { memoP = {}; renderHeader(); renderMain(); renderTabs(); programmaNotifiche(); }
 
 function renderHeader() {
   const h = document.getElementById('hdr');
@@ -524,7 +594,7 @@ function renderHeader() {
     h.innerHTML =
       '<div class="htop"><div style="flex:1;min-width:0">' +
       '<h1>' + esc(S.cane.nome || 'Diego') + '</h1>' +
-      '<div class="hsub">' + (occ.length ? fatte + ' di ' + occ.length + ' dosi date' : 'nessuna dose programmata') + '</div>' +
+      '<div class="hsub">' + (occ.length ? fatte + ' di ' + occ.length + ' dosi date' : 'nessuna dose prevista') + '</div>' +
       '</div><button class="icobtn" data-act="impostazioni" aria-label="Impostazioni">' + I.gear + '</button></div>' +
       '<div class="daynav">' +
       '<button class="arrow" data-act="gg" data-d="-1" aria-label="Giorno precedente">' + I.cl + '</button>' +
@@ -533,9 +603,9 @@ function renderHeader() {
       '</div>';
   } else {
     const tit = vista === 'farmaci' ? 'Farmaci' : 'Storico';
-    const sosp = FARMACI.filter(f => f.attivo === false).length;
+    const n = FARMACI.filter(inCorso).length, d = daIniziare().length;
     const sub = vista === 'farmaci'
-      ? (FARMACI.length - sosp) + ' in corso' + (sosp ? ', ' + sosp + ' sospesi' : '')
+      ? n + ' in corso' + (d ? ', ' + d + ' da iniziare' : '')
       : 'tutto quello che Diego ha preso';
     h.innerHTML = '<div class="htop"><div style="flex:1;min-width:0"><h1>' + tit + '</h1><div class="hsub">' + esc(sub) + '</div></div>' +
       '<button class="icobtn" data-act="impostazioni" aria-label="Impostazioni">' + I.gear + '</button></div>';
@@ -564,8 +634,9 @@ function viewOggi() {
   const ds = ymdOff(giorno);
   const now = Date.now();
   const occ = occorrenze(ds);
-  const bisogno = FARMACI.filter(f => f.attivo !== false && f.tipo === 'bisogno');
+  const bisogno = FARMACI.filter(f => f.attivo !== false && f.tipo === 'bisogno' && !iniziabile(f));
   const extraOggi = S.extra.filter(e => ymd(new Date(e.at)) === ds).sort((a, b) => a.at - b.at);
+  const daIniz = daIniziare();
 
   if (!FARMACI.length) {
     return '<div class="empty"><div class="em">' + I.med + '</div>' +
@@ -574,28 +645,29 @@ function viewOggi() {
 
   let html = '';
 
-  /* --- riquadro in alto: ritardi o prossima dose --- */
+  /* --- riquadro in alto --- */
   if (giorno === 0) {
     const tardi = occ.filter(o => stato(o, now) === 'tardi');
     if (tardi.length) {
+      const fasce = [];
+      tardi.forEach(o => { if (fasce.indexOf(SLOT[o.slot].oggi) < 0) fasce.push(SLOT[o.slot].oggi); });
       html += '<div class="hero late"><div class="hero-k">In ritardo</div>' +
         '<div class="hero-t">' + tardi.length + (tardi.length === 1 ? ' dose' : ' dosi') + ' da dare</div>' +
-        '<div class="hero-s">la prima era prevista alle ' + tardi[0].time + ', ' + durata(now - tardi[0].when.getTime()) + ' fa</div>' +
+        '<div class="hero-s">dovevano essere date ' + fasce.join(' e ') + '</div>' +
         '<div class="hero-list">' + tardi.map(o =>
-          '<div class="hero-row"><div class="nm">' + esc(o.f.nome) + '<span>' + o.time + (o.f.dose ? ' - ' + esc(o.f.dose) : '') + '</span></div>' +
+          '<div class="hero-row"><div class="nm">' + esc(o.f.nome) + '<span>' + esc(o.f.dose || '') + '</span></div>' +
           '<button class="big red" data-act="presa" data-key="' + o.key + '">Dato ora</button></div>').join('') +
         '</div></div>';
     } else {
-      const pr = prossima();
+      const pr = prossime();
       if (pr.length) {
-        const q = pr[0].when.getTime() - now;
-        const stesso = pr[0].date === ds;
-        html += '<div class="hero"><div class="hero-k">Prossima dose</div>' +
-          '<div class="hero-t">' + pr[0].time + (stesso ? '' : ' <span style="font-size:1rem;font-weight:600">' + etichettaGiorno(pr[0].date).toLowerCase() + '</span>') + '</div>' +
-          '<div class="hero-s">' + fraQuanto(q) + '</div>' +
+        const et = etichettaFascia(pr[0].date, pr[0].slot);
+        html += '<div class="hero"><div class="hero-k">Prossime dosi</div>' +
+          '<div class="hero-t">' + et.charAt(0).toUpperCase() + et.slice(1) + '</div>' +
+          '<div class="hero-s">' + pr.length + (pr.length === 1 ? ' farmaco' : ' farmaci') + '</div>' +
           '<div class="hero-list">' + pr.map(o =>
             '<div class="hero-row"><div class="nm">' + esc(o.f.nome) + (o.f.dose ? '<span>' + esc(o.f.dose) + '</span>' : '') + '</div>' +
-            (q < 2 * 3600 * 1000 ? '<button class="big" data-act="presa" data-key="' + o.key + '">Dato</button>' : '') +
+            (pr[0].date === oggiYmd() ? '<button class="big" data-act="presa" data-key="' + o.key + '">Dato</button>' : '') +
             '</div>').join('') +
           '</div></div>';
       } else if (occ.length) {
@@ -606,12 +678,16 @@ function viewOggi() {
     }
   }
 
-  /* --- programma del giorno --- */
+  /* --- il giorno, fascia per fascia --- */
   if (occ.length) {
-    html += '<div class="sect"><div class="sect-h">Programma di ' + etichettaGiorno(ds).toLowerCase() + '<span class="count">' + occ.length + '</span></div>' +
-      occ.map(o => cardDose(o, now, ds)).join('') + '</div>';
+    for (const s of SLOTS) {
+      const g = occ.filter(o => o.slot === s);
+      if (!g.length) continue;
+      html += '<div class="sect"><div class="sect-h">' + SLOT[s].nome + '<span class="count">' + g.length + '</span></div>' +
+        g.map(o => cardDose(o, now, ds)).join('') + '</div>';
+    }
   } else if (giorno !== 0) {
-    html += '<div class="empty" style="padding:26px 10px"><p>Nessuna dose programmata per questo giorno.</p></div>';
+    html += '<div class="empty" style="padding:26px 10px"><p>Nessuna dose prevista per questo giorno.</p></div>';
   }
 
   /* --- al bisogno --- */
@@ -630,15 +706,19 @@ function viewOggi() {
   if (extraOggi.length) {
     html += '<div class="sect"><div class="sect-h">Fuori programma</div>' + extraOggi.map(e => {
       const f = byId(e.fid);
-      return '<div class="dose is-done"><div class="time"><b>' + hhmm(new Date(e.at)) + '</b><small>dato</small></div>' +
-        '<div class="dot" style="background:' + col(f) + '"></div>' +
+      return '<div class="dose is-done"><div class="dot" style="background:' + col(f) + '"></div>' +
         '<div class="info"><div class="n">' + esc(f ? f.nome : 'Farmaco non in elenco') + '</div>' +
-        '<div class="d">' + esc(e.nota || (f && f.dose) || '') + '</div></div>' +
+        '<div class="d">' + esc(e.nota || (f && f.dose) || '') + '</div>' +
+        '<div class="st ok">dato alle ' + hhmm(new Date(e.at)) + '</div></div>' +
         '<button class="more" data-act="del-extra" data-id="' + e.id + '" aria-label="Elimina">' + I.cest + '</button></div>';
     }).join('') + '</div>';
   }
 
   html += '<button class="ghost" style="width:100%" data-act="extra-sheet">Registra una dose fuori programma</button>';
+  if (daIniz.length) {
+    html += '<button class="ghost" style="width:100%;margin-top:9px" data-act="vista" data-v="farmaci">' +
+      daIniz.length + (daIniz.length === 1 ? ' terapia non ancora iniziata' : ' terapie non ancora iniziate') + '</button>';
+  }
   return html;
 }
 
@@ -649,9 +729,7 @@ function cardDose(o, now, ds) {
   let righe = '', cls = '', azione = '';
 
   if (st === 'fatta') {
-    const rit = l.at - o.when.getTime();
-    righe = '<div class="st ok">dato alle ' + hhmm(new Date(l.at)) +
-      (Math.abs(rit) > 20 * 60000 ? ' (' + (rit > 0 ? '+' : '-') + durata(rit) + ')' : '') + '</div>';
+    righe = '<div class="st ok">dato alle ' + hhmm(new Date(l.at)) + '</div>';
     cls = ' is-done';
     azione = '<div class="check">' + I.ok + '</div>';
   } else if (st === 'salt') {
@@ -659,20 +737,19 @@ function cardDose(o, now, ds) {
     cls = ' is-done';
     azione = '<div class="more">' + I.salta + '</div>';
   } else if (st === 'tardi') {
-    righe = '<div class="st late">in ritardo di ' + durata(now - o.when.getTime()) + '</div>';
+    righe = '<div class="st late">non ancora data</div>';
     cls = ' is-late';
     azione = '<button class="take red" data-act="presa" data-key="' + o.key + '">Dato</button>';
   } else {
-    const q = o.when.getTime() - now;
-    righe = '<div class="st skip">' + (futuro ? 'da dare' : fraQuanto(q)) + '</div>';
+    righe = '<div class="st skip">da dare ' + (futuro ? SLOT[o.slot].quando : SLOT[o.slot].oggi) + '</div>';
     azione = futuro ? '' : '<button class="take" data-act="presa" data-key="' + o.key + '">Dato</button>';
   }
 
   return '<div class="dose' + cls + '">' +
-    '<div class="time"><b>' + o.time + '</b>' + (o.f.via && o.f.via !== 'Bocca' ? '<small>' + esc(o.f.via) + '</small>' : '') + '</div>' +
     '<div class="dot" style="background:' + col(o.f) + '"></div>' +
-    '<div class="info"><div class="n">' + esc(o.f.nome) + '</div>' +
-    (o.f.dose ? '<div class="d">' + esc(o.f.dose) + '</div>' : '') + righe + '</div>' +
+    '<div class="info"><div class="n">' + esc(o.f.nome) + (o.f.via && o.f.via !== 'Bocca' ? ' <span class="tag">' + esc(o.f.via) + '</span>' : '') + '</div>' +
+    (o.f.dose ? '<div class="d">' + esc(o.f.dose) + '</div>' : '') +
+    (o.f.note ? '<div class="nota">' + esc(o.f.note) + '</div>' : '') + righe + '</div>' +
     '<div class="act">' + azione +
     '<button class="more" data-act="menu-dose" data-key="' + o.key + '" aria-label="Altro">' + I.dots + '</button></div></div>';
 }
@@ -683,31 +760,52 @@ function viewFarmaci() {
     return '<div class="empty"><div class="em">' + I.med + '</div>' +
       '<p>Nessuna terapia in elenco.<br>I farmaci di Diego si aggiungono nel codice dell' + String.fromCharCode(39) + 'app.</p></div>';
   }
-  const attivi = FARMACI.filter(f => f.attivo !== false);
+  const corso = FARMACI.filter(inCorso);
+  const nuove = daIniziare();
+  const fine = FARMACI.filter(f => f.attivo !== false && finita(f));
   const sosp = FARMACI.filter(f => f.attivo === false);
   let h = '';
-  if (attivi.length) h += '<div class="sect"><div class="sect-h">In corso<span class="count">' + attivi.length + '</span></div>' + attivi.map(cardMed).join('') + '</div>';
-  if (sosp.length) h += '<div class="sect"><div class="sect-h">Sospesi<span class="count">' + sosp.length + '</span></div>' + sosp.map(cardMed).join('') + '</div>';
+  if (nuove.length) h += '<div class="sect"><div class="sect-h">Da iniziare<span class="count">' + nuove.length + '</span></div>' + nuove.map(cardMed).join('') + '</div>';
+  if (corso.length) h += '<div class="sect"><div class="sect-h">In corso<span class="count">' + corso.length + '</span></div>' + corso.map(cardMed).join('') + '</div>';
+  if (fine.length) h += '<div class="sect"><div class="sect-h">Finite<span class="count">' + fine.length + '</span></div>' + fine.map(cardMed).join('') + '</div>';
+  if (sosp.length) h += '<div class="sect"><div class="sect-h">Sospese<span class="count">' + sosp.length + '</span></div>' + sosp.map(cardMed).join('') + '</div>';
   return h;
 }
 function cardMed(f) {
-  return '<div class="med' + (f.attivo === false ? ' off' : '') + '">' +
+  const p = periodo(f);
+  const attesa = inAttesa(f);
+  const spenta = f.attivo === false || finita(f);
+  let pills = '';
+  if (f.via && f.via !== 'Bocca') pills += '<span class="pill">' + esc(f.via) + '</span>';
+  if (p && p.fine) pills += '<span class="pill">dal ' + dataBreve(p.inizio) + ' al ' + dataBreve(p.fine) + '</span>';
+  else if (p) pills += '<span class="pill">dal ' + dataBreve(p.inizio) + ', senza fine</span>';
+  else if (f.giorni) pills += '<span class="pill">' + f.giorni + ' giorni</span>';
+  else if (f.volte) pills += '<span class="pill">' + f.volte + ' dosi</span>';
+  if (attesa) {
+    const altro = byId(f.segue || f.conIl);
+    pills += '<span class="pill">' + (f.segue ? 'dopo ' : 'insieme a ') + esc(altro ? altro.nome + (altro.dose ? ' (' + altro.dose + ')' : '') : '?') + '</span>';
+  }
+  if (f.attivo === false) pills += '<span class="pill">sospesa</span>';
+
+  return '<div class="med' + (spenta ? ' off' : '') + '">' +
     '<div class="dot" style="background:' + col(f) + ';min-height:44px"></div>' +
     '<div class="info"><div class="n">' + esc(f.nome) + '</div>' +
     (f.dose ? '<div class="d">' + esc(f.dose) + '</div>' : '') +
     '<div class="sched">' + esc(descrizioneSchema(f)) + '</div>' +
-    (f.note ? '<div class="sched" style="opacity:.85">' + esc(f.note) + '</div>' : '') +
-    '<div>' + (f.via ? '<span class="pill">' + esc(f.via) + '</span>' : '') +
-    (f.fine ? '<span class="pill">fino al ' + parseYmd(f.fine).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) + '</span>' : '') +
-    (f.attivo === false ? '<span class="pill">sospeso</span>' : '') + '</div></div>' +
+    (f.note ? '<div class="nota">' + esc(f.note) + '</div>' : '') +
+    '<div>' + pills + '</div>' +
+    (iniziabile(f) ? '<button class="take" style="margin-top:9px" data-act="inizia" data-id="' + f.id + '">Inizia oggi</button>' : '') +
+    '</div>' +
     '<button class="more" data-act="menu-med" data-id="' + f.id + '" aria-label="Altro">' + I.dots + '</button></div>';
 }
 function descrizioneSchema(f) {
-  if (f.tipo === 'bisogno') return 'Al bisogno, senza orari fissi';
-  const o = (f.orari || []).join(', ');
+  if (f.tipo === 'bisogno') return 'Al bisogno, quando serve';
+  const q = (f.quando || []).map(s => SLOT[s] ? SLOT[s].quando : s);
+  let quando = q.length === 2 ? q[0] + ' e ' + q[1] : (q[0] || '');
+  if (quando === 'la mattina e la sera') quando = 'mattina e sera';
   const og = Math.max(1, f.ogniGiorni || 1);
-  const q = og === 1 ? 'ogni giorno' : og === 2 ? 'a giorni alterni' : og === 7 ? 'una volta a settimana' : 'ogni ' + og + ' giorni';
-  return (o ? o + ' - ' : '') + q;
+  const cad = og === 1 ? 'tutti i giorni' : og === 2 ? 'a giorni alterni' : og === 7 ? 'una volta a settimana' : 'ogni ' + og + ' giorni';
+  return (quando ? quando.charAt(0).toUpperCase() + quando.slice(1) + ', ' : '') + cad;
 }
 
 /* ---------- STORICO ---------- */
@@ -717,7 +815,10 @@ function viewStorico() {
     const l = S.log[k];
     const p = k.split('|');
     const f = byId(p[0]);
-    voci.push({ at: l.at, skip: !!l.skip, f: f, prev: alleOre(p[1], p[2]).getTime(), nome: f ? f.nome : 'Farmaco non in elenco', dose: f ? f.dose : '', key: k });
+    voci.push({
+      at: l.at, skip: !!l.skip, f: f, slot: p[2], giornoPrevisto: p[1],
+      nome: f ? f.nome : 'Farmaco non in elenco', dose: f ? f.dose : '', key: k
+    });
   }
   for (const e of S.extra) {
     const f = byId(e.fid);
@@ -734,12 +835,18 @@ function viewStorico() {
   for (const v of voci) {
     const ds = ymd(new Date(v.at));
     if (ds !== last) { h += '<div class="day-h">' + etichettaGiorno(ds) + (diffGiorni(ds, oggiYmd()) < -1 ? '' : ' - ' + dataLunga(ds)) + '</div>'; last = ds; }
-    const rit = v.prev ? v.at - v.prev : 0;
-    const extra = v.skip ? 'saltata' : (v.extra ? 'fuori programma' : (Math.abs(rit) > 20 * 60000 ? 'prevista alle ' + hhmm(new Date(v.prev)) + ' (' + (rit > 0 ? '+' : '-') + durata(rit) + ')' : 'in orario'));
+    let nota;
+    if (v.skip) nota = 'saltata, era la dose ' + (SLOT[v.slot] ? SLOT[v.slot].quando : '');
+    else if (v.extra) nota = 'fuori programma';
+    else {
+      nota = 'dose ' + (SLOT[v.slot] ? SLOT[v.slot].quando : '');
+      if (v.giornoPrevisto && v.giornoPrevisto !== ds) nota += ' del ' + dataBreve(v.giornoPrevisto);
+      else if (v.slot && v.slot !== 'giorno' && slotDiOra(new Date(v.at)) !== v.slot) nota += ', segnata ' + (v.slot === 'mattina' ? 'nel pomeriggio' : 'di mattina');
+    }
     h += '<div class="log">' +
       '<div class="lt" style="color:' + (v.skip ? 'var(--muted)' : col(v.f)) + '">' + (v.skip ? '--:--' : hhmm(new Date(v.at))) + '</div>' +
       '<div class="ln"><b style="font-weight:600">' + esc(v.nome) + '</b>' +
-      '<span>' + (v.dose ? esc(v.dose) + ' - ' : '') + extra + '</span></div>' +
+      '<span>' + (v.dose ? esc(v.dose) + ' - ' : '') + nota + '</span></div>' +
       '<button class="more" data-act="' + (v.extra ? 'del-extra' : 'del-log') + '" data-id="' + esc(v.id || '') + '" data-key="' + esc(v.key || '') + '" aria-label="Elimina">' + I.cest + '</button></div>';
   }
   return h;
@@ -763,8 +870,9 @@ function menuDose(key) {
   const p = key.split('|');
   const f = byId(p[0]);
   const l = S.log[key];
-  const prev = alleOre(p[1], p[2]);
-  let h = '<div class="hint" style="margin:0 0 6px">' + esc(f ? f.nome : '') + ' - prevista ' + etichettaGiorno(p[1]).toLowerCase() + ' alle ' + p[2] + '</div>';
+  const s = SLOT[p[2]] || SLOT.giorno;
+  let h = '<div class="hint" style="margin:0 0 6px">' + esc(f ? f.nome : '') + (f && f.dose ? ', ' + esc(f.dose) : '') +
+    ' - ' + etichettaGiorno(p[1]).toLowerCase() + ' ' + s.quando + '</div>';
   if (!l) {
     h += '<button class="menu-item" data-act="presa" data-key="' + key + '"><span class="mi">' + I.ok + '</span>Segna come dato adesso</button>';
     h += '<button class="menu-item" data-act="orario-sheet" data-key="' + key + '"><span class="mi">' + I.tempo + '</span><span class="mtxt">Dato a un altro orario<span class="sub">se te ne ricordi dopo</span></span></button>';
@@ -773,17 +881,30 @@ function menuDose(key) {
     h += '<button class="menu-item" data-act="orario-sheet" data-key="' + key + '"><span class="mi">' + I.tempo + '</span>Correggi l' + String.fromCharCode(39) + 'orario</button>';
     h += '<button class="menu-item" data-act="annulla-log" data-key="' + key + '"><span class="mi">' + I.undo + '</span>Annulla la registrazione</button>';
   }
-  sheet('Dose delle ' + p[2], h);
+  sheet('Dose ' + s.di, h);
 }
 
 function sheetOrario(key) {
   const p = key.split('|');
   const l = S.log[key];
-  const d = l ? new Date(l.at) : alleOre(p[1], p[2]);
+  const s = SLOT[p[2]] || SLOT.giorno;
+  const d = l ? new Date(l.at) : (p[1] === oggiYmd() ? new Date() : alleOre(p[1], s.ora));
   sheet('A che ora?',
     '<label for="o_data">Giorno</label><input type="date" id="o_data" value="' + ymd(d) + '">' +
     '<label for="o_ora">Ora</label><input type="time" id="o_ora" value="' + hhmm(d) + '">' +
     '<button class="primary" data-act="salva-orario" data-key="' + key + '">Registra</button>');
+}
+
+/* ---------- inizio di una terapia ---------- */
+function sheetAvvio(id) {
+  const f = byId(id);
+  if (!f) return;
+  const g = f.giorni ? f.giorni + ' giorni' : (f.volte ? f.volte + ' dosi' : 'senza una fine prevista');
+  sheet('Quando e' + String.fromCharCode(39) + ' iniziata?',
+    '<div class="hint" style="margin:0 0 12px">' + esc(f.nome) + (f.dose ? ', ' + esc(f.dose) : '') + ' - dura ' + g +
+    '. Dal giorno che scegli l' + String.fromCharCode(39) + 'app comincia a chiederti le dosi.</div>' +
+    '<label for="a_data">Primo giorno</label><input type="date" id="a_data" value="' + (S.avvii[id] || oggiYmd()) + '">' +
+    '<button class="primary" data-act="salva-avvio" data-id="' + id + '">Conferma</button>');
 }
 
 /* ---------- dose fuori programma ---------- */
@@ -811,10 +932,11 @@ function sheetImpostazioni() {
 
   h += '<label style="margin-top:24px">Promemoria</label>';
   h += '<button class="menu-item" data-act="notifiche"><span class="mi">' + I.campana + '</span><span class="mtxt">' +
-    (S.notifiche && perm === 'granted' ? 'Notifiche attive' : 'Attiva le notifiche') +
-    '<span class="sub">' + (perm === 'denied' ? 'bloccate dal telefono: sbloccale nelle impostazioni del sito' :
-      'arrivano solo con l' + String.fromCharCode(39) + 'app aperta o in secondo piano') + '</span></span></button>';
-  h += '<div class="hint">Per promemoria che suonano sempre, anche a app chiusa, apri un farmaco e usa <b>Promemoria nel calendario</b>: crea le sveglie ricorrenti nel calendario del telefono.</div>';
+    (S.notifiche && perm === 'granted' ? 'Promemoria attivi' : 'Attiva i promemoria') +
+    '<span class="sub">' + (perm === 'denied' ? 'bloccati dal telefono: sbloccali nelle impostazioni del sito' :
+      'un controllo alle 12.50 e alle 22.50 sulle dosi non ancora segnate') + '</span></span></button>';
+  h += '<div class="hint">Avvisano solo con l' + String.fromCharCode(39) + 'app aperta o in secondo piano. Per sveglie che suonano sempre, apri un farmaco e usa <b>Promemoria nel calendario</b>: il calendario pero' + String.fromCharCode(39) +
+    ' ha bisogno di un orario, quindi mette la mattina alle 9, la giornata alle 12 e la sera alle 20.</div>';
 
   const giaApp = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
   if (!giaApp) {
@@ -840,28 +962,32 @@ let promptInstall = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); promptInstall = e; });
 
 /* =========================================================================
-   Notifiche (valgono finche' l'app resta aperta o in secondo piano)
+   Promemoria: un controllo verso la fine di ogni fascia, sulle dosi che
+   non risultano ancora date. Valgono finche' l'app resta aperta o in
+   secondo piano: il telefono non puo' svegliarla da solo.
    ========================================================================= */
 let timers = [];
 function programmaNotifiche() {
   timers.forEach(clearTimeout); timers = [];
   if (!S.notifiche || !('Notification' in window) || Notification.permission !== 'granted') return;
-  const now = Date.now(), fino = now + 12 * 3600 * 1000;
+  const now = Date.now();
   for (let d = 0; d < 2; d++) {
-    for (const o of occorrenze(ymdOff(d))) {
-      const t = o.when.getTime();
-      if (t > now + 1500 && t < fino && !S.log[o.key]) {
-        timers.push(setTimeout(() => suona(o), t - now));
+    const ds = ymdOff(d);
+    for (const s of SLOTS) {
+      const t = alleOre(ds, SLOT[s].limite).getTime() - 10 * 60000;
+      if (t > now + 1500 && t - now < 26 * 3600 * 1000) {
+        timers.push(setTimeout(() => suonaFascia(ds, s), t - now));
       }
     }
   }
 }
-function suona(o) {
-  if (S.log[o.key]) return;
-  const titolo = (S.cane.nome || 'Diego') + ': ' + o.f.nome;
+function suonaFascia(ds, slot) {
+  const mancano = occorrenze(ds).filter(o => o.slot === slot && !S.log[o.key]);
+  if (!mancano.length) return;
+  const titolo = (S.cane.nome || 'Diego') + ': ' + mancano.length + (mancano.length === 1 ? ' dose da dare' : ' dosi da dare');
   const opt = {
-    body: 'Dose delle ' + o.time + (o.f.dose ? ' - ' + o.f.dose : ''),
-    icon: './icons/icon-192.png', badge: './icons/icon-192.png', tag: o.key, requireInteraction: true
+    body: SLOT[slot].nome + ' - ' + mancano.map(o => o.f.nome).join(', '),
+    icon: './icons/icon-192.png', badge: './icons/icon-192.png', tag: ds + '|' + slot, requireInteraction: true
   };
   try {
     if (navigator.serviceWorker && navigator.serviceWorker.ready) {
@@ -874,12 +1000,12 @@ function chiediNotifiche() {
   if (!('Notification' in window)) { toast('Questo browser non supporta le notifiche'); return; }
   if (Notification.permission === 'granted') {
     S.notifiche = !S.notifiche; salva(); programmaNotifiche(); sheetImpostazioni();
-    toast(S.notifiche ? 'Notifiche attive' : 'Notifiche disattivate');
+    toast(S.notifiche ? 'Promemoria attivi' : 'Promemoria disattivati');
     return;
   }
   Notification.requestPermission().then(p => {
     S.notifiche = (p === 'granted'); salva(); programmaNotifiche(); sheetImpostazioni();
-    toast(p === 'granted' ? 'Notifiche attive' : 'Permesso negato');
+    toast(p === 'granted' ? 'Promemoria attivi' : 'Permesso negato');
   });
 }
 
@@ -887,20 +1013,20 @@ function chiediNotifiche() {
    Calendario (.ics), riepilogo, backup
    ========================================================================= */
 function icsDi(f) {
+  const p = periodo(f);
   const z = n => String(n).padStart(2, '0');
   const d = new Date();
   const stamp = d.getUTCFullYear() + z(d.getUTCMonth() + 1) + z(d.getUTCDate()) + 'T' + z(d.getUTCHours()) + z(d.getUTCMinutes()) + z(d.getUTCSeconds()) + 'Z';
   const sanit = s => String(s).replace(/[\\;,]/g, m => '\\' + m).replace(/\n/g, '\\n');
   const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//diego-terapie//IT', 'CALSCALE:GREGORIAN'];
-  const orari = f.tipo === 'prog' ? (f.orari || []) : [];
-  orari.forEach((t, i) => {
-    const dt = (f.inizio || oggiYmd()).replace(/-/g, '') + 'T' + t.replace(':', '') + '00';
+  (f.quando || []).forEach((s, i) => {
+    const dt = p.inizio.replace(/-/g, '') + 'T' + SLOT[s].ora.replace(':', '') + '00';
     const rr = ['FREQ=DAILY', 'INTERVAL=' + Math.max(1, f.ogniGiorni || 1)];
-    if (f.fine) rr.push('UNTIL=' + f.fine.replace(/-/g, '') + 'T235900');
+    if (p.fine) rr.push('UNTIL=' + p.fine.replace(/-/g, '') + 'T235900');
     L.push('BEGIN:VEVENT', 'UID:' + f.id + '-' + i + '@diego-terapie', 'DTSTAMP:' + stamp,
       'DTSTART:' + dt, 'DURATION:PT10M', 'RRULE:' + rr.join(';'),
       'SUMMARY:' + sanit((S.cane.nome || 'Diego') + ': ' + f.nome + (f.dose ? ' (' + f.dose + ')' : '')),
-      'DESCRIPTION:' + sanit((f.via ? f.via + '. ' : '') + (f.note || '')),
+      'DESCRIPTION:' + sanit('Dose ' + SLOT[s].di + '. ' + (f.via ? f.via + '. ' : '') + (f.note || '')),
       'BEGIN:VALARM', 'TRIGGER:PT0M', 'ACTION:DISPLAY', 'DESCRIPTION:' + sanit(f.nome), 'END:VALARM', 'END:VEVENT');
   });
   L.push('END:VCALENDAR');
@@ -909,7 +1035,8 @@ function icsDi(f) {
 function esportaIcs(id) {
   const f = byId(id);
   if (!f) return;
-  if (f.tipo !== 'prog' || !(f.orari || []).length) { toast('Serve almeno un orario fisso'); return; }
+  if (f.tipo !== 'prog' || !(f.quando || []).length) { toast('Questa terapia non ha dosi fisse'); return; }
+  if (!periodo(f)) { toast('Prima segna quando inizia la terapia'); return; }
   scarica(f.nome.replace(/[^\w\-]+/g, '_').toLowerCase() + '.ics', icsDi(f), 'text/calendar;charset=utf-8');
   toast('Apri il file per aggiungerlo al calendario');
 }
@@ -929,10 +1056,22 @@ function testoRiepilogo() {
   if (S.cane.note) righe.push(S.cane.note);
   righe.push('');
   righe.push('IN CORSO:');
-  const att = FARMACI.filter(f => f.attivo !== false);
-  if (!att.length) righe.push('- nessuna terapia attiva');
-  att.forEach(f => righe.push('- ' + f.nome + (f.dose ? ', ' + f.dose : '') + (f.via ? ' (' + f.via + ')' : '') + ': ' + descrizioneSchema(f) +
-    (f.fine ? ', fino al ' + parseYmd(f.fine).toLocaleDateString('it-IT') : '') + (f.note ? ' [' + f.note + ']' : '')));
+  const att = FARMACI.filter(inCorso);
+  if (!att.length) righe.push('- nessuna terapia in corso');
+  att.forEach(f => {
+    const p = periodo(f);
+    righe.push('- ' + f.nome + (f.dose ? ', ' + f.dose : '') + (f.via && f.via !== 'Bocca' ? ' (' + f.via + ')' : '') +
+      ': ' + descrizioneSchema(f).toLowerCase() +
+      (p ? ', dal ' + parseYmd(p.inizio).toLocaleDateString('it-IT') + (p.fine ? ' al ' + parseYmd(p.fine).toLocaleDateString('it-IT') : '') : '') +
+      (f.note ? ' [' + f.note + ']' : ''));
+  });
+  const nuove = daIniziare();
+  if (nuove.length) {
+    righe.push('');
+    righe.push('DA INIZIARE:');
+    nuove.forEach(f => righe.push('- ' + f.nome + (f.dose ? ', ' + f.dose : '') + ': ' + descrizioneSchema(f).toLowerCase() +
+      (f.giorni ? ', per ' + f.giorni + ' giorni' : '') + (f.volte ? ', ' + f.volte + ' dosi' : '')));
+  }
   righe.push('');
   righe.push('ULTIMI 7 GIORNI:');
   for (let i = 0; i < 7; i++) {
@@ -1046,7 +1185,8 @@ document.addEventListener('click', ev => {
     /* dosi */
     case 'presa': {
       const p = key.split('|');
-      const quando = p[1] < oggiYmd() ? alleOre(p[1], p[2]).getTime() : Date.now();
+      const s = SLOT[p[2]] || SLOT.giorno;
+      const quando = p[1] < oggiYmd() ? alleOre(p[1], s.ora).getTime() : Date.now();
       chiudiSheet(); segnaPresa(key, quando, false); return;
     }
     case 'salta': chiudiSheet(); salta(key); return;
@@ -1073,13 +1213,38 @@ document.addEventListener('click', ev => {
     }
     case 'del-extra': if (confirm('Eliminare questa registrazione?')) { S.extra = S.extra.filter(x => x.id !== id); salva(); aggiorna(); } return;
 
-    /* scheda farmaco */
+    /* inizio e scheda di una terapia */
+    case 'inizia': chiudiSheet(); iniziaTerapia(id, oggiYmd()); return;
+    case 'avvio-sheet': sheetAvvio(id); return;
+    case 'salva-avvio': {
+      const d = document.getElementById('a_data').value;
+      if (!d) { toast('Scegli il primo giorno'); return; }
+      chiudiSheet(); iniziaTerapia(id, d); return;
+    }
+    case 'annulla-avvio': {
+      const f = byId(id);
+      if (!f) return;
+      if (!confirm('Rimettere ' + f.nome + ' fra le terapie da iniziare?\n\nLe dosi gia' + String.fromCharCode(39) + ' registrate restano nello storico.')) return;
+      delete S.avvii[id];
+      salva(); chiudiSheet(); aggiorna(); toast('Terapia da iniziare');
+      return;
+    }
     case 'menu-med': {
       const f = byId(id);
       if (!f) return;
-      sheet(f.nome,
-        (f.tipo === 'prog' ? '<button class="menu-item" data-act="ics" data-id="' + id + '"><span class="mi">' + I.cal + '</span>Promemoria nel calendario</button>' : '') +
-        '<button class="menu-item" data-act="extra-sheet-f" data-fid="' + id + '"><span class="mi">' + I.piu + '</span>Registra una dose adesso</button>');
+      let h = '';
+      if (iniziabile(f)) {
+        h += '<button class="menu-item" data-act="inizia" data-id="' + id + '"><span class="mi">' + I.play + '</span>Inizia oggi</button>';
+        h += '<button class="menu-item" data-act="avvio-sheet" data-id="' + id + '"><span class="mi">' + I.cal + '</span><span class="mtxt">Iniziata un altro giorno<span class="sub">se l' + String.fromCharCode(39) + 'avete gia' + String.fromCharCode(39) + ' cominciata</span></span></button>';
+      } else if (S.avvii[id]) {
+        h += '<button class="menu-item" data-act="avvio-sheet" data-id="' + id + '"><span class="mi">' + I.cal + '</span>Correggi il giorno di inizio</button>';
+        h += '<button class="menu-item" data-act="annulla-avvio" data-id="' + id + '"><span class="mi">' + I.undo + '</span>Non ancora iniziata</button>';
+      }
+      if (f.tipo === 'prog' && periodo(f)) {
+        h += '<button class="menu-item" data-act="ics" data-id="' + id + '"><span class="mi">' + I.cal + '</span><span class="mtxt">Promemoria nel calendario<span class="sub">mattina 9, giornata 12, sera 20</span></span></button>';
+      }
+      h += '<button class="menu-item" data-act="extra-sheet-f" data-fid="' + id + '"><span class="mi">' + I.piu + '</span>Registra una dose adesso</button>';
+      sheet(f.nome, h);
       return;
     }
     case 'extra-sheet-f': sheetExtra(fid); return;
@@ -1105,7 +1270,7 @@ document.addEventListener('click', ev => {
     case 'importa': importaBackup(); return;
     case 'ics': esportaIcs(id); return;
     case 'azzera': {
-      if (!confirm('Cancellare tutto lo storico delle dosi? Non si torna indietro.')) return;
+      if (!confirm('Cancellare tutto lo storico delle dosi e gli inizi delle terapie? Non si torna indietro.')) return;
       if (!confirm('Sicuro? Salva prima un backup se ti serve.')) return;
       S = vuoto(); salva(); chiudiSheet(); aggiorna(); toast('Tutto cancellato');
       return;
