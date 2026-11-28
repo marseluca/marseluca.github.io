@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "turinmap",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8934", "--directory", "turinmap"],
+      "port": 8934
+    },
+    {
+      "name": "diego",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8936", "--directory", "diego"],
+      "port": 8936
+    }
+  ]
+}

@@ -1,0 +1,1202 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2F6F62" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1E211F" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Diego">
+<meta name="description" content="Farmaci di Diego: cosa prende, quando li ha presi e quando tocca la prossima dose.">
+<title>Diego - Terapie</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#F6F3EE; --surface:#FFFFFF; --surface2:#EFEAE2; --text:#221E1A; --muted:#7A7265;
+  --line:rgba(34,30,26,.12); --lineS:rgba(34,30,26,.24);
+  --acc:#2F6F62; --accL:#E3EFEB; --accT:#FFFFFF;
+  --late:#A8402B; --lateL:#F8E7E3;
+  --warn:#9C6C1E; --warnL:#F7EEDC;
+  --done:#52813A; --doneL:#E8F0E1;
+  --r:14px; --safe:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#141615; --surface:#1E211F; --surface2:#292D2A; --text:#ECE8E1; --muted:#9B9488;
+  --line:rgba(236,232,225,.13); --lineS:rgba(236,232,225,.26);
+  --acc:#67B9A4; --accL:#1D2E2A; --accT:#10221E;
+  --late:#E78A73; --lateL:#33201C;
+  --warn:#D7A05D; --warnL:#2F2619;
+  --done:#8FC06C; --doneL:#1F2A1A;
+}}
+html{-webkit-text-size-adjust:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+  background:var(--bg);color:var(--text);min-height:100vh;line-height:1.45;
+  padding-bottom:calc(74px + var(--safe));overscroll-behavior-y:contain}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:none;border:none;cursor:pointer}
+.hide{display:none!important}
+
+/* ---------- HEADER ---------- */
+header{position:sticky;top:0;z-index:50;background:var(--surface);border-bottom:1px solid var(--line);
+  padding:calc(env(safe-area-inset-top,0px) + 14px) 16px 12px}
+.htop{display:flex;align-items:center;gap:10px}
+.htop h1{font-size:1.35rem;font-weight:700;letter-spacing:-.02em;flex:1;min-width:0;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hsub{font-size:.78rem;color:var(--muted);margin-top:1px}
+.icobtn{width:38px;height:38px;border-radius:11px;border:1px solid var(--lineS);background:var(--surface2);
+  display:flex;align-items:center;justify-content:center;color:var(--muted);flex-shrink:0}
+.icobtn:active{background:var(--accL);color:var(--acc)}
+.daynav{display:flex;align-items:center;gap:8px;margin-top:12px}
+.daynav .lbl{flex:1;text-align:center;font-size:.85rem;font-weight:600;letter-spacing:.01em}
+.daynav .lbl small{display:block;font-weight:400;color:var(--muted);font-size:.72rem}
+.arrow{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);color:var(--muted);
+  display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.arrow:active{background:var(--surface2)}
+
+/* ---------- LAYOUT ---------- */
+main{padding:14px 16px 20px;max-width:620px;margin:0 auto}
+.sect{margin-bottom:22px}
+.sect-h{display:flex;align-items:center;gap:8px;font-size:.73rem;font-weight:700;color:var(--muted);
+  text-transform:uppercase;letter-spacing:.09em;margin:0 2px 8px}
+.sect-h .count{background:var(--surface2);border-radius:20px;padding:1px 8px;font-size:.7rem;letter-spacing:0}
+
+/* ---------- HERO prossima dose ---------- */
+.hero{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:22px;
+  box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.hero.late{border-color:var(--late);background:var(--lateL)}
+.hero-k{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--muted)}
+.hero.late .hero-k{color:var(--late)}
+.hero-t{font-size:1.9rem;font-weight:700;letter-spacing:-.03em;margin:4px 0 2px;line-height:1.1}
+.hero-s{font-size:.9rem;color:var(--muted)}
+.hero-list{margin-top:13px;display:flex;flex-direction:column;gap:9px}
+.hero-row{display:flex;align-items:center;gap:10px}
+.hero-row .nm{flex:1;min-width:0;font-weight:600;font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hero-row .nm span{display:block;font-weight:400;font-size:.8rem;color:var(--muted)}
+.big{background:var(--acc);color:var(--accT);border-radius:12px;padding:11px 18px;font-weight:600;font-size:.95rem;
+  flex-shrink:0}
+.big:active{filter:brightness(.92)}
+.big.red{background:var(--late);color:#fff}
+
+/* ---------- CARD DOSE ---------- */
+.dose{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:11px 12px;
+  display:flex;align-items:center;gap:11px;margin-bottom:7px}
+.dose.is-late{border-color:var(--late);background:var(--lateL)}
+.dose.is-done{opacity:.72}
+.time{width:50px;flex-shrink:0;text-align:center}
+.time b{display:block;font-size:1rem;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.time small{display:block;font-size:.64rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.dot{width:4px;align-self:stretch;min-height:38px;border-radius:3px;flex-shrink:0;background:var(--acc)}
+.info{flex:1;min-width:0}
+.info .n{font-weight:600;font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.info .d{font-size:.8rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.info .st{font-size:.76rem;margin-top:1px}
+.st.ok{color:var(--done)}
+.st.late{color:var(--late);font-weight:600}
+.st.skip{color:var(--muted)}
+.act{flex-shrink:0;display:flex;gap:6px;align-items:center}
+.take{border:1px solid var(--acc);color:var(--acc);background:var(--accL);border-radius:11px;padding:8px 13px;
+  font-weight:600;font-size:.86rem}
+.take:active{background:var(--acc);color:var(--accT)}
+.take.red{border-color:var(--late);color:var(--late);background:transparent}
+.take.red:active{background:var(--late);color:#fff}
+.more{width:32px;height:32px;border-radius:9px;color:var(--muted);display:flex;align-items:center;justify-content:center}
+.more:active{background:var(--surface2)}
+.check{width:30px;height:30px;border-radius:50%;background:var(--doneL);color:var(--done);
+  display:flex;align-items:center;justify-content:center;flex-shrink:0}
+
+/* ---------- FARMACI ---------- */
+.med{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px;
+  display:flex;gap:11px;align-items:flex-start;margin-bottom:8px}
+.med.off{opacity:.55}
+.med .info .d{white-space:normal}
+.sched{font-size:.78rem;color:var(--muted);margin-top:3px}
+.pill{display:inline-block;background:var(--surface2);border-radius:20px;padding:2px 9px;font-size:.72rem;
+  color:var(--muted);margin:5px 4px 0 0}
+.pill.on{background:var(--accL);color:var(--acc);font-weight:600}
+
+/* ---------- STORICO ---------- */
+.day-h{font-size:.76rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;
+  margin:18px 2px 7px}
+.log{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:9px 11px;
+  display:flex;align-items:center;gap:10px;margin-bottom:6px;font-size:.88rem}
+.log .lt{font-variant-numeric:tabular-nums;font-weight:700;width:44px;flex-shrink:0}
+.log .ln{flex:1;min-width:0}
+.log .ln span{display:block;font-size:.78rem;color:var(--muted)}
+
+/* ---------- VUOTO ---------- */
+.empty{text-align:center;padding:36px 20px;color:var(--muted)}
+.empty .em{font-size:2.1rem;margin-bottom:12px;opacity:.45;display:flex;justify-content:center}
+.empty .em svg{width:44px;height:44px}
+.empty p{font-size:.9rem;margin-bottom:16px}
+.ghost{border:1px solid var(--lineS);border-radius:12px;padding:10px 16px;font-weight:600;font-size:.9rem;
+  color:var(--text);background:var(--surface)}
+.ghost:active{background:var(--surface2)}
+
+/* ---------- TABBAR ---------- */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:60;background:var(--surface);
+  border-top:1px solid var(--line);display:flex;padding-bottom:var(--safe)}
+.tab{flex:1;padding:9px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:3px;
+  color:var(--muted);font-size:.68rem;font-weight:600;letter-spacing:.02em;position:relative}
+.tab.on{color:var(--acc)}
+.bdg{position:absolute;top:4px;left:50%;margin-left:4px;background:var(--late);color:#fff;border-radius:20px;
+  min-width:17px;height:17px;font-size:.63rem;display:flex;align-items:center;justify-content:center;padding:0 4px}
+
+/* ---------- FAB ---------- */
+.fab{position:fixed;right:16px;bottom:calc(84px + var(--safe));z-index:55;background:var(--acc);color:var(--accT);
+  width:54px;height:54px;border-radius:17px;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 6px 18px rgba(0,0,0,.2)}
+.fab:active{filter:brightness(.92)}
+
+/* ---------- SHEET ---------- */
+.scrim{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;
+  justify-content:center;animation:fade .15s ease}
+.sheet{background:var(--bg);width:100%;max-width:620px;max-height:92vh;border-radius:20px 20px 0 0;
+  display:flex;flex-direction:column;animation:up .22s cubic-bezier(.2,.8,.3,1)}
+@keyframes fade{from{opacity:0}}
+@keyframes up{from{transform:translateY(22px)}}
+.sh-h{display:flex;align-items:center;gap:10px;padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+.sh-h h2{font-size:1.05rem;font-weight:700;flex:1;letter-spacing:-.01em;min-width:0}
+.sh-b{padding:14px 16px calc(18px + var(--safe));overflow-y:auto;-webkit-overflow-scrolling:touch}
+label{display:block;font-size:.74rem;font-weight:700;color:var(--muted);text-transform:uppercase;
+  letter-spacing:.07em;margin:14px 0 5px}
+.sh-b>label:first-child{margin-top:0}
+input[type=text],input[type=date],input[type=time],input[type=number],select,textarea{
+  width:100%;background:var(--surface);border:1px solid var(--lineS);border-radius:11px;padding:11px 12px;
+  font-size:1rem;outline:none;font-family:inherit}
+input:focus,select:focus,textarea:focus{border-color:var(--acc)}
+textarea{min-height:68px;resize:vertical}
+.row{display:flex;gap:9px}
+.row>*{flex:1;min-width:0}
+.seg{display:flex;gap:6px;background:var(--surface2);padding:4px;border-radius:12px}
+.seg button{flex:1;padding:8px 6px;border-radius:9px;font-size:.86rem;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.times{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.tchip{display:flex;align-items:center;gap:4px;background:var(--surface);border:1px solid var(--lineS);
+  border-radius:11px;padding:5px 6px 5px 10px;font-variant-numeric:tabular-nums;font-weight:600}
+.tchip input{border:none;background:none;padding:0;width:72px;font-weight:600;font-size:.95rem}
+.tchip .x{color:var(--muted);width:24px;height:24px;display:flex;align-items:center;justify-content:center}
+.addt{border:1px dashed var(--lineS);border-radius:11px;padding:8px 12px;color:var(--acc);font-weight:600;font-size:.88rem}
+.swatches{display:flex;gap:10px;flex-wrap:wrap}
+.sw{width:32px;height:32px;border-radius:50%;border:2px solid transparent}
+.sw.on{border-color:var(--text)}
+.hint{font-size:.78rem;color:var(--muted);margin-top:7px;line-height:1.45}
+.primary{width:100%;background:var(--acc);color:var(--accT);border-radius:13px;padding:14px;font-weight:700;
+  font-size:1rem;margin-top:20px}
+.primary:active{filter:brightness(.92)}
+.secondary{width:100%;border:1px solid var(--lineS);border-radius:13px;padding:12px;font-weight:600;margin-top:9px;
+  background:var(--surface)}
+.secondary:active{background:var(--surface2)}
+.danger{color:var(--late);border-color:var(--late)}
+.menu-item{display:flex;align-items:center;gap:13px;width:100%;padding:14px 4px;border-bottom:1px solid var(--line);
+  font-size:.97rem;text-align:left}
+.menu-item:last-child{border-bottom:none}
+.menu-item .mi{color:var(--muted);width:22px;display:flex;justify-content:center;flex-shrink:0}
+.menu-item.dng,.menu-item.dng .mi{color:var(--late)}
+.menu-item .mtxt{flex:1;min-width:0}
+.menu-item .sub{display:block;font-size:.78rem;color:var(--muted);font-weight:400;margin-top:1px}
+
+/* ---------- TOAST ---------- */
+#toast{position:fixed;left:50%;bottom:calc(92px + var(--safe));transform:translateX(-50%);z-index:200;
+  background:var(--text);color:var(--bg);border-radius:12px;padding:11px 15px;font-size:.88rem;font-weight:500;
+  display:flex;align-items:center;gap:14px;max-width:calc(100% - 32px);box-shadow:0 6px 20px rgba(0,0,0,.25)}
+#toast button{color:var(--acc);font-weight:700;font-size:.88rem;flex-shrink:0}
+#toast.out{opacity:0;transition:opacity .25s}
+svg{display:block}
+</style>
+</head>
+<body>
+<header id="hdr"></header>
+<main id="app"></main>
+<button class="fab hide" id="fab" aria-label="Aggiungi farmaco">
+  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+</button>
+<nav class="tabbar" id="tabs"></nav>
+<div id="sheet-root"></div>
+<script>
+'use strict';
+/* =========================================================================
+   Diego - Terapie
+   App installabile per tenere il conto dei farmaci: cosa prende, quando
+   l'ha preso, quando tocca la prossima dose.
+   Tutti i dati restano su questo telefono (localStorage). Nessun server.
+   ========================================================================= */
+
+const LS = 'diego.v1';
+const PAL = ['#2F6F62', '#37699E', '#7A54AE', '#A86224', '#A8402B', '#4F8233', '#227E85', '#8A5247'];
+const GRACE = 15 * 60 * 1000;          // dopo 15 min una dose non data e' "in ritardo"
+const RAVVIC = 60 * 60 * 1000;         // avviso se due dosi dello stesso farmaco a meno di 1h
+
+/* ---------- stato ---------- */
+function vuoto() {
+  return { v: 1, cane: { nome: 'Diego', note: '' }, farmaci: [], log: {}, extra: [], notifiche: false, backup: null };
+}
+let S = carica();
+function carica() {
+  try {
+    const r = JSON.parse(localStorage.getItem(LS));
+    if (r && Array.isArray(r.farmaci)) return Object.assign(vuoto(), r);
+  } catch (e) { }
+  return vuoto();
+}
+function salva() {
+  try { localStorage.setItem(LS, JSON.stringify(S)); }
+  catch (e) { toast('Memoria piena: i dati non sono stati salvati'); }
+}
+
+let vista = 'oggi';
+let giorno = 0;        // 0 = oggi, -1 = ieri, +1 = domani
+let draft = null;      // farmaco in modifica nello sheet
+let undoDati = null;
+
+/* ---------- date ---------- */
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const oggiYmd = () => ymd(new Date());
+function ymdOff(n) { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return ymd(d); }
+function parseYmd(s) { const p = String(s).split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); }
+function alleOre(dateStr, t) { const d = parseYmd(dateStr); const p = t.split(':').map(Number); d.setHours(p[0], p[1] || 0, 0, 0); return d; }
+function diffGiorni(a, b) { return Math.round((parseYmd(a) - parseYmd(b)) / 86400000); }
+const hhmm = d => pad(d.getHours()) + ':' + pad(d.getMinutes());
+
+function etichettaGiorno(ds) {
+  const d = diffGiorni(ds, oggiYmd());
+  if (d === 0) return 'Oggi';
+  if (d === -1) return 'Ieri';
+  if (d === 1) return 'Domani';
+  return parseYmd(ds).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+}
+function dataLunga(ds) {
+  return parseYmd(ds).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+}
+function fraQuanto(ms) {
+  const m = Math.round(ms / 60000);
+  if (m <= 0) return 'adesso';
+  if (m < 60) return 'tra ' + m + ' min';
+  const h = Math.floor(m / 60), r = m % 60;
+  if (h < 24) return 'tra ' + h + 'h' + (r ? ' ' + r + 'm' : '');
+  const g = Math.round(h / 24);
+  return 'tra ' + g + (g === 1 ? ' giorno' : ' giorni');
+}
+function quantoFa(ms) {
+  const m = Math.round(ms / 60000);
+  if (m < 1) return 'un attimo fa';
+  if (m < 60) return m + ' min fa';
+  const h = Math.floor(m / 60), r = m % 60;
+  if (h < 24) return h + 'h' + (r ? ' ' + r + 'm' : '') + ' fa';
+  const g = Math.round(h / 24);
+  return g + (g === 1 ? ' giorno fa' : ' giorni fa');
+}
+function durata(ms) {
+  const m = Math.round(Math.abs(ms) / 60000);
+  if (m < 60) return m + ' min';
+  const h = Math.floor(m / 60), r = m % 60;
+  return h + 'h' + (r ? ' ' + r + 'm' : '');
+}
+
+/* ---------- utilita' ---------- */
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const byId = id => S.farmaci.find(f => f.id === id);
+const nuovoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const col = f => PAL[(f && f.colore) || 0] || PAL[0];
+
+const I = {
+  gear: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9c.14.5.55.89 1.06 1H21a2 2 0 1 1 0 4h-.09c-.51.11-.92.5-1.06 1z"/></svg>',
+  cl: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg>',
+  cr: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg>',
+  ok: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>',
+  dots: '<svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>',
+  x: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>',
+  oggi: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2" stroke-linecap="round"/></svg>',
+  med: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2.5" y="8.5" width="19" height="7" rx="3.5"/><path d="M12 8.5v7"/></svg>',
+  stor: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 4v4h4"/><path d="M12 8v4l3 2"/></svg>',
+  tempo: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2" stroke-linecap="round"/></svg>',
+  salta: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>',
+  undo: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 10h11a5 5 0 0 1 0 10h-4"/><path d="M7 6l-4 4 4 4"/></svg>',
+  edit: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
+  cal: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+  campana: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10.5 21a2 2 0 0 0 3 0"/></svg>',
+  giu: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M4 21h16"/></svg>',
+  su: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 21h16"/></svg>',
+  copia: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>',
+  pausa: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 5v14M15 5v14"/></svg>',
+  play: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 4l14 8-14 8z"/></svg>',
+  cest: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>',
+  piu: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'
+};
+
+/* =========================================================================
+   Occorrenze (le dosi previste di un giorno)
+   ========================================================================= */
+function occorrenze(ds) {
+  const out = [];
+  for (const f of S.farmaci) {
+    if (!f.attivo || f.tipo !== 'prog') continue;
+    if (f.inizio && ds < f.inizio) continue;
+    if (f.fine && ds > f.fine) continue;
+    const og = Math.max(1, f.ogniGiorni || 1);
+    if (og > 1 && f.inizio) {
+      const d = diffGiorni(ds, f.inizio);
+      if (((d % og) + og) % og !== 0) continue;
+    }
+    for (const t of (f.orari || [])) {
+      out.push({ f: f, date: ds, time: t, when: alleOre(ds, t), key: f.id + '|' + ds + '|' + t });
+    }
+  }
+  out.sort((a, b) => a.when - b.when || a.f.nome.localeCompare(b.f.nome));
+  return out;
+}
+function stato(o, now) {
+  const l = S.log[o.key];
+  if (l && l.skip) return 'salt';
+  if (l) return 'fatta';
+  return o.when.getTime() < now - GRACE ? 'tardi' : 'attesa';
+}
+function inRitardoOggi() {
+  const now = Date.now();
+  return occorrenze(oggiYmd()).filter(o => stato(o, now) === 'tardi');
+}
+function prossima() {
+  const now = Date.now();
+  for (let i = 0; i < 14; i++) {
+    const ds = ymdOff(i);
+    const list = occorrenze(ds).filter(o => o.when.getTime() >= now - GRACE && !S.log[o.key]);
+    if (list.length) {
+      const t0 = list[0].when.getTime();
+      return list.filter(o => o.when.getTime() === t0);
+    }
+  }
+  return [];
+}
+function ultimaAssunzione(fid) {
+  let max = 0;
+  for (const k in S.log) {
+    if (k.indexOf(fid + '|') === 0 && S.log[k] && !S.log[k].skip && S.log[k].at > max) max = S.log[k].at;
+  }
+  for (const e of S.extra) if (e.fid === fid && e.at > max) max = e.at;
+  return max;
+}
+
+/* =========================================================================
+   Azioni
+   ========================================================================= */
+function segnaPresa(key, at, forza) {
+  const fid = key.split('|')[0];
+  const f = byId(fid);
+  const prec = ultimaAssunzione(fid);
+  if (!forza && prec && at - prec >= 0 && at - prec < RAVVIC) {
+    if (!confirm((f ? f.nome : 'Questo farmaco') + ' risulta gia' + String.fromCharCode(39) + ' dato ' + quantoFa(at - prec) + ' (alle ' + hhmm(new Date(prec)) + ').\n\nRegistrare lo stesso questa dose?')) return;
+  }
+  S.log[key] = { at: at };
+  salva(); aggiorna();
+  undoDati = { tipo: 'log', key: key };
+  toast('Registrata alle ' + hhmm(new Date(at)), 'Annulla', annulla);
+}
+function salta(key) {
+  S.log[key] = { at: Date.now(), skip: true };
+  salva(); aggiorna();
+  undoDati = { tipo: 'log', key: key };
+  toast('Dose segnata come saltata', 'Annulla', annulla);
+}
+function annullaLog(key) { delete S.log[key]; salva(); aggiorna(); toast('Registrazione annullata'); }
+function annulla() {
+  if (!undoDati) return;
+  if (undoDati.tipo === 'log') delete S.log[undoDati.key];
+  if (undoDati.tipo === 'extra') S.extra = S.extra.filter(e => e.id !== undoDati.id);
+  undoDati = null; salva(); aggiorna(); chiudiToast();
+}
+function doseExtra(fid, at, nota, forza) {
+  const f = byId(fid);
+  const prec = ultimaAssunzione(fid);
+  if (!forza && prec && at - prec >= 0 && at - prec < RAVVIC) {
+    if (!confirm((f ? f.nome : 'Questo farmaco') + ' risulta gia' + String.fromCharCode(39) + ' dato ' + quantoFa(at - prec) + '.\n\nRegistrare lo stesso questa dose?')) return false;
+  }
+  const id = nuovoId();
+  S.extra.push({ id: id, fid: fid, at: at, nota: nota || '' });
+  salva(); aggiorna();
+  undoDati = { tipo: 'extra', id: id };
+  toast('Registrata alle ' + hhmm(new Date(at)), 'Annulla', annulla);
+  return true;
+}
+
+/* =========================================================================
+   Render
+   ========================================================================= */
+function aggiorna() { renderHeader(); renderMain(); renderTabs(); programmaNotifiche(); }
+
+function renderHeader() {
+  const h = document.getElementById('hdr');
+  if (vista === 'oggi') {
+    const ds = ymdOff(giorno);
+    const occ = occorrenze(ds);
+    const fatte = occ.filter(o => S.log[o.key] && !S.log[o.key].skip).length;
+    h.innerHTML =
+      '<div class="htop"><div style="flex:1;min-width:0">' +
+      '<h1>' + esc(S.cane.nome || 'Diego') + '</h1>' +
+      '<div class="hsub">' + (occ.length ? fatte + ' di ' + occ.length + ' dosi date' : 'nessuna dose programmata') + '</div>' +
+      '</div><button class="icobtn" data-act="impostazioni" aria-label="Impostazioni">' + I.gear + '</button></div>' +
+      '<div class="daynav">' +
+      '<button class="arrow" data-act="gg" data-d="-1" aria-label="Giorno precedente">' + I.cl + '</button>' +
+      '<div class="lbl">' + etichettaGiorno(ds) + '<small>' + dataLunga(ds) + '</small></div>' +
+      '<button class="arrow" data-act="gg" data-d="1" aria-label="Giorno successivo">' + I.cr + '</button>' +
+      '</div>';
+  } else {
+    const tit = vista === 'farmaci' ? 'Farmaci' : 'Storico';
+    const sub = vista === 'farmaci'
+      ? S.farmaci.filter(f => f.attivo).length + ' in corso' + (S.farmaci.some(f => !f.attivo) ? ', ' + S.farmaci.filter(f => !f.attivo).length + ' sospesi' : '')
+      : 'tutto quello che Diego ha preso';
+    h.innerHTML = '<div class="htop"><div style="flex:1;min-width:0"><h1>' + tit + '</h1><div class="hsub">' + esc(sub) + '</div></div>' +
+      '<button class="icobtn" data-act="impostazioni" aria-label="Impostazioni">' + I.gear + '</button></div>';
+  }
+}
+
+function renderTabs() {
+  const n = inRitardoOggi().length;
+  const t = [['oggi', 'Oggi', I.oggi], ['farmaci', 'Farmaci', I.med], ['storico', 'Storico', I.stor]];
+  document.getElementById('tabs').innerHTML = t.map(x =>
+    '<button class="tab' + (vista === x[0] ? ' on' : '') + '" data-act="vista" data-v="' + x[0] + '">' +
+    x[2] + (x[0] === 'oggi' && n ? '<span class="bdg">' + n + '</span>' : '') + '<span>' + x[1] + '</span></button>'
+  ).join('');
+  document.getElementById('fab').classList.toggle('hide', vista !== 'farmaci');
+}
+
+function renderMain() {
+  const el = document.getElementById('app');
+  if (vista === 'oggi') el.innerHTML = viewOggi();
+  else if (vista === 'farmaci') el.innerHTML = viewFarmaci();
+  else el.innerHTML = viewStorico();
+  el.scrollTop = 0;
+}
+
+/* ---------- OGGI ---------- */
+function viewOggi() {
+  const ds = ymdOff(giorno);
+  const now = Date.now();
+  const occ = occorrenze(ds);
+  const bisogno = S.farmaci.filter(f => f.attivo && f.tipo === 'bisogno');
+  const extraOggi = S.extra.filter(e => ymd(new Date(e.at)) === ds).sort((a, b) => a.at - b.at);
+
+  if (!S.farmaci.length) {
+    return '<div class="empty"><div class="em">' + I.med + '</div>' +
+      '<p>Qui compaiono le dosi di Diego, una riga per ogni orario.<br>Comincia aggiungendo un farmaco.</p>' +
+      '<button class="ghost" data-act="nuovo">Aggiungi il primo farmaco</button></div>';
+  }
+
+  let html = '';
+
+  /* --- riquadro in alto: ritardi o prossima dose --- */
+  if (giorno === 0) {
+    const tardi = occ.filter(o => stato(o, now) === 'tardi');
+    if (tardi.length) {
+      html += '<div class="hero late"><div class="hero-k">In ritardo</div>' +
+        '<div class="hero-t">' + tardi.length + (tardi.length === 1 ? ' dose' : ' dosi') + ' da dare</div>' +
+        '<div class="hero-s">la prima era prevista alle ' + tardi[0].time + ', ' + durata(now - tardi[0].when.getTime()) + ' fa</div>' +
+        '<div class="hero-list">' + tardi.map(o =>
+          '<div class="hero-row"><div class="nm">' + esc(o.f.nome) + '<span>' + o.time + (o.f.dose ? ' - ' + esc(o.f.dose) : '') + '</span></div>' +
+          '<button class="big red" data-act="presa" data-key="' + o.key + '">Dato ora</button></div>').join('') +
+        '</div></div>';
+    } else {
+      const pr = prossima();
+      if (pr.length) {
+        const q = pr[0].when.getTime() - now;
+        const stesso = pr[0].date === ds;
+        html += '<div class="hero"><div class="hero-k">Prossima dose</div>' +
+          '<div class="hero-t">' + pr[0].time + (stesso ? '' : ' <span style="font-size:1rem;font-weight:600">' + etichettaGiorno(pr[0].date).toLowerCase() + '</span>') + '</div>' +
+          '<div class="hero-s">' + fraQuanto(q) + '</div>' +
+          '<div class="hero-list">' + pr.map(o =>
+            '<div class="hero-row"><div class="nm">' + esc(o.f.nome) + (o.f.dose ? '<span>' + esc(o.f.dose) + '</span>' : '') + '</div>' +
+            (q < 2 * 3600 * 1000 ? '<button class="big" data-act="presa" data-key="' + o.key + '">Dato</button>' : '') +
+            '</div>').join('') +
+          '</div></div>';
+      } else if (occ.length) {
+        html += '<div class="hero"><div class="hero-k">Tutto fatto</div>' +
+          '<div class="hero-t">Nessuna dose in sospeso</div>' +
+          '<div class="hero-s">Le ' + occ.length + ' dosi di oggi sono state date.</div></div>';
+      }
+    }
+  }
+
+  /* --- programma del giorno --- */
+  if (occ.length) {
+    html += '<div class="sect"><div class="sect-h">Programma di ' + etichettaGiorno(ds).toLowerCase() + '<span class="count">' + occ.length + '</span></div>' +
+      occ.map(o => cardDose(o, now, ds)).join('') + '</div>';
+  } else if (giorno !== 0) {
+    html += '<div class="empty" style="padding:26px 10px"><p>Nessuna dose programmata per questo giorno.</p></div>';
+  }
+
+  /* --- al bisogno --- */
+  if (bisogno.length) {
+    html += '<div class="sect"><div class="sect-h">Al bisogno</div>' + bisogno.map(f => {
+      const u = ultimaAssunzione(f.id);
+      return '<div class="dose"><div class="dot" style="background:' + col(f) + '"></div>' +
+        '<div class="info"><div class="n">' + esc(f.nome) + '</div>' +
+        '<div class="d">' + (f.dose ? esc(f.dose) : 'al bisogno') + '</div>' +
+        '<div class="st ' + (u ? 'ok' : 'skip') + '">' + (u ? 'ultima volta ' + quantoFa(Date.now() - u) : 'mai dato') + '</div></div>' +
+        '<div class="act"><button class="take" data-act="extra-ora" data-fid="' + f.id + '">Dato</button></div></div>';
+    }).join('') + '</div>';
+  }
+
+  /* --- fuori programma --- */
+  if (extraOggi.length) {
+    html += '<div class="sect"><div class="sect-h">Fuori programma</div>' + extraOggi.map(e => {
+      const f = byId(e.fid);
+      return '<div class="dose is-done"><div class="time"><b>' + hhmm(new Date(e.at)) + '</b><small>dato</small></div>' +
+        '<div class="dot" style="background:' + col(f) + '"></div>' +
+        '<div class="info"><div class="n">' + esc(f ? f.nome : 'Farmaco eliminato') + '</div>' +
+        '<div class="d">' + esc(e.nota || (f && f.dose) || '') + '</div></div>' +
+        '<button class="more" data-act="del-extra" data-id="' + e.id + '" aria-label="Elimina">' + I.cest + '</button></div>';
+    }).join('') + '</div>';
+  }
+
+  html += '<button class="ghost" style="width:100%" data-act="extra-sheet">Registra una dose fuori programma</button>';
+  return html;
+}
+
+function cardDose(o, now, ds) {
+  const st = stato(o, now);
+  const l = S.log[o.key];
+  const futuro = diffGiorni(ds, oggiYmd()) > 0;
+  let righe = '', cls = '', azione = '';
+
+  if (st === 'fatta') {
+    const rit = l.at - o.when.getTime();
+    righe = '<div class="st ok">dato alle ' + hhmm(new Date(l.at)) +
+      (Math.abs(rit) > 20 * 60000 ? ' (' + (rit > 0 ? '+' : '-') + durata(rit) + ')' : '') + '</div>';
+    cls = ' is-done';
+    azione = '<div class="check">' + I.ok + '</div>';
+  } else if (st === 'salt') {
+    righe = '<div class="st skip">saltata</div>';
+    cls = ' is-done';
+    azione = '<div class="more">' + I.salta + '</div>';
+  } else if (st === 'tardi') {
+    righe = '<div class="st late">in ritardo di ' + durata(now - o.when.getTime()) + '</div>';
+    cls = ' is-late';
+    azione = '<button class="take red" data-act="presa" data-key="' + o.key + '">Dato</button>';
+  } else {
+    const q = o.when.getTime() - now;
+    righe = '<div class="st skip">' + (futuro ? 'da dare' : fraQuanto(q)) + '</div>';
+    azione = futuro ? '' : '<button class="take" data-act="presa" data-key="' + o.key + '">Dato</button>';
+  }
+
+  return '<div class="dose' + cls + '">' +
+    '<div class="time"><b>' + o.time + '</b>' + (o.f.via && o.f.via !== 'Bocca' ? '<small>' + esc(o.f.via) + '</small>' : '') + '</div>' +
+    '<div class="dot" style="background:' + col(o.f) + '"></div>' +
+    '<div class="info"><div class="n">' + esc(o.f.nome) + '</div>' +
+    (o.f.dose ? '<div class="d">' + esc(o.f.dose) + '</div>' : '') + righe + '</div>' +
+    '<div class="act">' + azione +
+    '<button class="more" data-act="menu-dose" data-key="' + o.key + '" aria-label="Altro">' + I.dots + '</button></div></div>';
+}
+
+/* ---------- FARMACI ---------- */
+function viewFarmaci() {
+  if (!S.farmaci.length) {
+    return '<div class="empty"><div class="em">' + I.med + '</div>' +
+      '<p>Nessun farmaco inserito.</p><button class="ghost" data-act="nuovo">Aggiungi farmaco</button></div>';
+  }
+  const attivi = S.farmaci.filter(f => f.attivo);
+  const sosp = S.farmaci.filter(f => !f.attivo);
+  let h = '';
+  if (attivi.length) h += '<div class="sect"><div class="sect-h">In corso<span class="count">' + attivi.length + '</span></div>' + attivi.map(cardMed).join('') + '</div>';
+  if (sosp.length) h += '<div class="sect"><div class="sect-h">Sospesi<span class="count">' + sosp.length + '</span></div>' + sosp.map(cardMed).join('') + '</div>';
+  return h;
+}
+function cardMed(f) {
+  return '<div class="med' + (f.attivo ? '' : ' off') + '" data-act="edit" data-id="' + f.id + '">' +
+    '<div class="dot" style="background:' + col(f) + ';min-height:44px"></div>' +
+    '<div class="info"><div class="n">' + esc(f.nome) + '</div>' +
+    (f.dose ? '<div class="d">' + esc(f.dose) + '</div>' : '') +
+    '<div class="sched">' + esc(descrizioneSchema(f)) + '</div>' +
+    (f.note ? '<div class="sched" style="opacity:.85">' + esc(f.note) + '</div>' : '') +
+    '<div>' + (f.via ? '<span class="pill">' + esc(f.via) + '</span>' : '') +
+    (f.fine ? '<span class="pill">fino al ' + parseYmd(f.fine).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) + '</span>' : '') +
+    (f.attivo ? '' : '<span class="pill">sospeso</span>') + '</div></div>' +
+    '<button class="more" data-act="menu-med" data-id="' + f.id + '" aria-label="Altro">' + I.dots + '</button></div>';
+}
+function descrizioneSchema(f) {
+  if (f.tipo === 'bisogno') return 'Al bisogno, senza orari fissi';
+  const o = (f.orari || []).join(', ');
+  const og = Math.max(1, f.ogniGiorni || 1);
+  const q = og === 1 ? 'ogni giorno' : og === 2 ? 'a giorni alterni' : og === 7 ? 'una volta a settimana' : 'ogni ' + og + ' giorni';
+  return (o ? o + ' - ' : '') + q;
+}
+
+/* ---------- STORICO ---------- */
+function viewStorico() {
+  const voci = [];
+  for (const k in S.log) {
+    const l = S.log[k];
+    const p = k.split('|');
+    const f = byId(p[0]);
+    voci.push({ at: l.at, skip: !!l.skip, f: f, prev: alleOre(p[1], p[2]).getTime(), nome: f ? f.nome : 'Farmaco eliminato', dose: f ? f.dose : '', key: k });
+  }
+  for (const e of S.extra) {
+    const f = byId(e.fid);
+    voci.push({ at: e.at, extra: true, f: f, nome: f ? f.nome : 'Farmaco eliminato', dose: e.nota || (f ? f.dose : ''), id: e.id });
+  }
+  if (!voci.length) {
+    return '<div class="empty"><div class="em">' + I.stor + '</div><p>Ancora nessuna dose registrata.<br>Quello che segni come dato finisce qui.</p></div>';
+  }
+  voci.sort((a, b) => b.at - a.at);
+
+  let h = '<div class="row" style="gap:8px;margin-bottom:4px">' +
+    '<button class="ghost" data-act="riepilogo">Riepilogo per il veterinario</button></div>';
+  let last = '';
+  for (const v of voci) {
+    const ds = ymd(new Date(v.at));
+    if (ds !== last) { h += '<div class="day-h">' + etichettaGiorno(ds) + (diffGiorni(ds, oggiYmd()) < -1 ? '' : ' - ' + dataLunga(ds)) + '</div>'; last = ds; }
+    const rit = v.prev ? v.at - v.prev : 0;
+    const extra = v.skip ? 'saltata' : (v.extra ? 'fuori programma' : (Math.abs(rit) > 20 * 60000 ? 'prevista alle ' + hhmm(new Date(v.prev)) + ' (' + (rit > 0 ? '+' : '-') + durata(rit) + ')' : 'in orario'));
+    h += '<div class="log">' +
+      '<div class="lt" style="color:' + (v.skip ? 'var(--muted)' : col(v.f)) + '">' + (v.skip ? '--:--' : hhmm(new Date(v.at))) + '</div>' +
+      '<div class="ln"><b style="font-weight:600">' + esc(v.nome) + '</b>' +
+      '<span>' + (v.dose ? esc(v.dose) + ' - ' : '') + extra + '</span></div>' +
+      '<button class="more" data-act="' + (v.extra ? 'del-extra' : 'del-log') + '" data-id="' + esc(v.id || '') + '" data-key="' + esc(v.key || '') + '" aria-label="Elimina">' + I.cest + '</button></div>';
+  }
+  return h;
+}
+
+/* =========================================================================
+   Sheet (pannelli dal basso)
+   ========================================================================= */
+function sheet(titolo, corpo) {
+  document.getElementById('sheet-root').innerHTML =
+    '<div class="scrim" data-act="scrim"><div class="sheet">' +
+    '<div class="sh-h"><h2>' + esc(titolo) + '</h2>' +
+    '<button class="icobtn" data-act="chiudi" aria-label="Chiudi">' + I.x + '</button></div>' +
+    '<div class="sh-b">' + corpo + '</div></div></div>';
+}
+function chiudiSheet() { document.getElementById('sheet-root').innerHTML = ''; draft = null; }
+const sheetAperto = () => !!document.querySelector('.scrim');
+
+/* ---------- scheda farmaco ---------- */
+function sheetMed(id) {
+  draft = id ? JSON.parse(JSON.stringify(byId(id))) : {
+    id: null, nome: '', dose: '', via: 'Bocca', tipo: 'prog', orari: ['08:00', '20:00'],
+    ogniGiorni: 1, inizio: oggiYmd(), fine: '', note: '', colore: S.farmaci.length % PAL.length, attivo: true
+  };
+  sheet(id ? 'Modifica farmaco' : 'Nuovo farmaco', corpoMed());
+  const n = document.getElementById('m_nome');
+  if (n && !id) setTimeout(() => n.focus(), 250);
+}
+function leggiDraft() {
+  const v = i => { const e = document.getElementById(i); return e ? e.value : undefined; };
+  if (v('m_nome') !== undefined) draft.nome = v('m_nome').trim();
+  if (v('m_dose') !== undefined) draft.dose = v('m_dose').trim();
+  if (v('m_via') !== undefined) draft.via = v('m_via');
+  if (v('m_note') !== undefined) draft.note = v('m_note').trim();
+  if (v('m_inizio') !== undefined) draft.inizio = v('m_inizio');
+  if (v('m_fine') !== undefined) draft.fine = v('m_fine');
+  if (v('m_ogni') !== undefined) draft.ogniGiorni = Number(v('m_ogni')) || 1;
+  const ore = [].slice.call(document.querySelectorAll('.t-in')).map(e => e.value).filter(Boolean);
+  if (document.querySelector('.t-in') || document.getElementById('m_orari_box')) draft.orari = ore;
+}
+function rifaiMed() {
+  leggiDraft();
+  const b = document.querySelector('.sh-b');
+  if (b) b.innerHTML = corpoMed();
+}
+function corpoMed() {
+  const f = draft;
+  const vie = ['Bocca', 'Sotto.', 'Occhi', 'Orecchie', 'Pelle', 'Vena', 'Altro'];
+  let h = '';
+  h += '<label for="m_nome">Farmaco</label>' +
+    '<input type="text" id="m_nome" value="' + esc(f.nome) + '" placeholder="Es. Gabapentin" autocomplete="off" enterkeyhint="next">';
+  h += '<label for="m_dose">Dose</label>' +
+    '<input type="text" id="m_dose" value="' + esc(f.dose) + '" placeholder="Es. mezza compressa da 100 mg" autocomplete="off">';
+  h += '<label for="m_via">Come si da' + String.fromCharCode(39) + '</label><select id="m_via">' +
+    vie.map(x => '<option' + (f.via === x ? ' selected' : '') + '>' + x + '</option>').join('') + '</select>';
+
+  h += '<label>Quando</label><div class="seg">' +
+    '<button class="' + (f.tipo === 'prog' ? 'on' : '') + '" data-act="tipo" data-t="prog">A orari fissi</button>' +
+    '<button class="' + (f.tipo === 'bisogno' ? 'on' : '') + '" data-act="tipo" data-t="bisogno">Al bisogno</button></div>';
+
+  if (f.tipo === 'prog') {
+    h += '<label>Orari della giornata</label><div class="times" id="m_orari_box">' +
+      (f.orari || []).map((t, i) =>
+        '<span class="tchip"><input type="time" class="t-in" value="' + t + '" data-i="' + i + '">' +
+        '<button class="x" data-act="del-ora" data-i="' + i + '" aria-label="Togli orario">' + I.x + '</button></span>').join('') +
+      '<button class="addt" data-act="add-ora">+ orario</button></div>';
+    h += '<div class="row" style="margin-top:9px;align-items:center">' +
+      '<input type="number" id="g_ore" value="8" min="1" max="24" style="max-width:74px" aria-label="Ogni quante ore">' +
+      '<input type="time" id="g_da" value="08:00" style="max-width:120px" aria-label="A partire dalle">' +
+      '<button class="ghost" data-act="genera" style="flex:0 0 auto">Genera</button></div>' +
+      '<div class="hint">"Ogni N ore dalle..." riempie gli orari al posto tuo (es. ogni 8 ore dalle 08:00 = 08:00, 16:00, 24:00).</div>';
+
+    h += '<label for="m_ogni">Ogni quanti giorni</label><select id="m_ogni">' +
+      [[1, 'Tutti i giorni'], [2, 'A giorni alterni'], [3, 'Ogni 3 giorni'], [7, 'Una volta a settimana']]
+        .map(x => '<option value="' + x[0] + '"' + ((f.ogniGiorni || 1) === x[0] ? ' selected' : '') + '>' + x[1] + '</option>').join('') +
+      '</select>';
+  } else {
+    h += '<div class="hint" style="margin-top:10px">Nessun orario fisso: comparira' + String.fromCharCode(39) +
+      ' nella sezione "Al bisogno" di Oggi, con un tasto per registrare quando glielo dai.</div>';
+  }
+
+  h += '<label for="m_inizio">Inizio terapia</label><input type="date" id="m_inizio" value="' + esc(f.inizio || oggiYmd()) + '">';
+  h += '<label for="m_fine">Fine terapia (facoltativa)</label><input type="date" id="m_fine" value="' + esc(f.fine || '') + '">' +
+    '<div class="times" style="margin-top:8px">' +
+    [3, 5, 7, 10, 14].map(n => '<button class="addt" data-act="durata" data-n="' + n + '">' + n + ' giorni</button>').join('') +
+    '<button class="addt" data-act="durata" data-n="0">Senza fine</button></div>';
+
+  h += '<label for="m_note">Note</label><textarea id="m_note" placeholder="Es. a stomaco pieno, mezz' + String.fromCharCode(39) + 'ora dopo i pasti">' + esc(f.note) + '</textarea>';
+
+  h += '<label>Colore</label><div class="swatches">' +
+    PAL.map((c, i) => '<button class="sw' + (i === (f.colore || 0) ? ' on' : '') + '" style="background:' + c + '" data-act="colore" data-i="' + i + '" aria-label="Colore ' + (i + 1) + '"></button>').join('') +
+    '</div>';
+
+  h += '<button class="primary" data-act="salva-med">' + (f.id ? 'Salva modifiche' : 'Aggiungi farmaco') + '</button>';
+  if (f.id) {
+    h += '<button class="secondary" data-act="ics" data-id="' + f.id + '">Promemoria nel calendario del telefono</button>';
+    h += '<button class="secondary" data-act="sospendi" data-id="' + f.id + '">' + (f.attivo ? 'Sospendi la terapia' : 'Riprendi la terapia') + '</button>';
+    h += '<button class="secondary danger" data-act="elimina-med" data-id="' + f.id + '">Elimina farmaco</button>';
+  }
+  return h;
+}
+
+function salvaMed() {
+  leggiDraft();
+  if (!draft.nome) { toast('Manca il nome del farmaco'); return; }
+  if (draft.tipo === 'prog' && !(draft.orari || []).length) { toast('Aggiungi almeno un orario'); return; }
+  if (draft.tipo === 'prog') draft.orari = draft.orari.slice().sort();
+  if (draft.fine && draft.inizio && draft.fine < draft.inizio) { toast('La fine viene prima dell' + String.fromCharCode(39) + 'inizio'); return; }
+  if (draft.id) {
+    const i = S.farmaci.findIndex(x => x.id === draft.id);
+    S.farmaci[i] = draft;
+  } else {
+    draft.id = nuovoId();
+    draft.attivo = true;
+    S.farmaci.push(draft);
+  }
+  salva(); chiudiSheet(); aggiorna();
+  toast('Farmaco salvato');
+}
+
+/* ---------- menu di una dose ---------- */
+function menuDose(key) {
+  const p = key.split('|');
+  const f = byId(p[0]);
+  const l = S.log[key];
+  const prev = alleOre(p[1], p[2]);
+  let h = '<div class="hint" style="margin:0 0 6px">' + esc(f ? f.nome : '') + ' - prevista ' + etichettaGiorno(p[1]).toLowerCase() + ' alle ' + p[2] + '</div>';
+  if (!l) {
+    h += '<button class="menu-item" data-act="presa" data-key="' + key + '"><span class="mi">' + I.ok + '</span>Segna come dato adesso</button>';
+    h += '<button class="menu-item" data-act="orario-sheet" data-key="' + key + '"><span class="mi">' + I.tempo + '</span><span class="mtxt">Dato a un altro orario<span class="sub">se te ne ricordi dopo</span></span></button>';
+    h += '<button class="menu-item" data-act="salta" data-key="' + key + '"><span class="mi">' + I.salta + '</span>Salta questa dose</button>';
+  } else {
+    h += '<button class="menu-item" data-act="orario-sheet" data-key="' + key + '"><span class="mi">' + I.tempo + '</span>Correggi l' + String.fromCharCode(39) + 'orario</button>';
+    h += '<button class="menu-item" data-act="annulla-log" data-key="' + key + '"><span class="mi">' + I.undo + '</span>Annulla la registrazione</button>';
+  }
+  h += '<button class="menu-item" data-act="edit" data-id="' + p[0] + '"><span class="mi">' + I.edit + '</span>Modifica il farmaco</button>';
+  sheet('Dose delle ' + p[2], h);
+}
+
+function sheetOrario(key) {
+  const p = key.split('|');
+  const l = S.log[key];
+  const d = l ? new Date(l.at) : alleOre(p[1], p[2]);
+  sheet('A che ora?',
+    '<label for="o_data">Giorno</label><input type="date" id="o_data" value="' + ymd(d) + '">' +
+    '<label for="o_ora">Ora</label><input type="time" id="o_ora" value="' + hhmm(d) + '">' +
+    '<button class="primary" data-act="salva-orario" data-key="' + key + '">Registra</button>');
+}
+
+/* ---------- dose fuori programma ---------- */
+function sheetExtra(fid) {
+  if (!S.farmaci.length) { toast('Prima aggiungi un farmaco'); return; }
+  const now = new Date();
+  sheet('Dose fuori programma',
+    '<label for="e_fid">Farmaco</label><select id="e_fid">' +
+    S.farmaci.map(f => '<option value="' + f.id + '"' + (f.id === fid ? ' selected' : '') + '>' + esc(f.nome) + (f.dose ? ' - ' + esc(f.dose) : '') + '</option>').join('') +
+    '</select>' +
+    '<div class="row"><div><label for="e_data">Giorno</label><input type="date" id="e_data" value="' + ymd(now) + '"></div>' +
+    '<div><label for="e_ora">Ora</label><input type="time" id="e_ora" value="' + hhmm(now) + '"></div></div>' +
+    '<label for="e_nota">Nota</label><input type="text" id="e_nota" placeholder="Es. mezza dose, vomitata dopo 10 min">' +
+    '<button class="primary" data-act="salva-extra">Registra</button>');
+}
+
+/* ---------- impostazioni ---------- */
+function sheetImpostazioni() {
+  const notifOk = ('Notification' in window);
+  const perm = notifOk ? Notification.permission : 'denied';
+  const bk = S.backup ? new Date(S.backup) : null;
+  let h = '<label for="s_nome">Nome</label><input type="text" id="s_nome" value="' + esc(S.cane.nome || '') + '">';
+  h += '<label for="s_note">Note su Diego</label><textarea id="s_note" placeholder="Peso, diagnosi, telefono del veterinario...">' + esc(S.cane.note || '') + '</textarea>';
+  h += '<button class="primary" data-act="salva-imp">Salva</button>';
+
+  h += '<label style="margin-top:24px">Promemoria</label>';
+  h += '<button class="menu-item" data-act="notifiche"><span class="mi">' + I.campana + '</span><span class="mtxt">' +
+    (S.notifiche && perm === 'granted' ? 'Notifiche attive' : 'Attiva le notifiche') +
+    '<span class="sub">' + (perm === 'denied' ? 'bloccate dal telefono: sbloccale nelle impostazioni del sito' :
+      'arrivano solo con l' + String.fromCharCode(39) + 'app aperta o in secondo piano') + '</span></span></button>';
+  h += '<div class="hint">Per promemoria che suonano sempre, anche a app chiusa, apri un farmaco e usa <b>Promemoria nel calendario</b>: crea le sveglie ricorrenti nel calendario del telefono.</div>';
+
+  const giaApp = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+  if (!giaApp) {
+    h += '<label style="margin-top:24px">App</label>';
+    if (promptInstall) {
+      h += '<button class="menu-item" data-act="installa"><span class="mi">' + I.giu + '</span><span class="mtxt">Installa sul telefono<span class="sub">si apre come un' + String.fromCharCode(39) + 'app, senza barra del browser</span></span></button>';
+    } else {
+      h += '<div class="hint">Per averla come app: su iPhone tocca <b>Condividi</b> e poi <b>Aggiungi a Home</b>; su Android il menu del browser e poi <b>Installa app</b>.</div>';
+    }
+  }
+
+  h += '<label style="margin-top:24px">Dati</label>';
+  h += '<button class="menu-item" data-act="riepilogo"><span class="mi">' + I.copia + '</span><span class="mtxt">Riepilogo per il veterinario<span class="sub">ultimi 7 giorni, da copiare e inviare</span></span></button>';
+  h += '<button class="menu-item" data-act="esporta"><span class="mi">' + I.giu + '</span><span class="mtxt">Salva un backup<span class="sub">' + (bk ? 'ultimo: ' + bk.toLocaleDateString('it-IT') + ' ' + hhmm(bk) : 'mai fatto') + '</span></span></button>';
+  h += '<button class="menu-item" data-act="importa"><span class="mi">' + I.su + '</span>Ripristina da backup</button>';
+  h += '<button class="menu-item dng" data-act="azzera"><span class="mi">' + I.cest + '</span>Cancella tutto</button>';
+  h += '<div class="hint" style="margin-top:18px">I dati stanno solo su questo telefono, dentro il browser: nessun account, nessun server. Se cancelli i dati del sito o cambi telefono, li perdi: ogni tanto salva un backup.</div>';
+  sheet('Impostazioni', h);
+}
+
+/* ---------- installazione ---------- */
+let promptInstall = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); promptInstall = e; });
+
+/* =========================================================================
+   Notifiche (valgono finche' l'app resta aperta o in secondo piano)
+   ========================================================================= */
+let timers = [];
+function programmaNotifiche() {
+  timers.forEach(clearTimeout); timers = [];
+  if (!S.notifiche || !('Notification' in window) || Notification.permission !== 'granted') return;
+  const now = Date.now(), fino = now + 12 * 3600 * 1000;
+  for (let d = 0; d < 2; d++) {
+    for (const o of occorrenze(ymdOff(d))) {
+      const t = o.when.getTime();
+      if (t > now + 1500 && t < fino && !S.log[o.key]) {
+        timers.push(setTimeout(() => suona(o), t - now));
+      }
+    }
+  }
+}
+function suona(o) {
+  if (S.log[o.key]) return;
+  const titolo = (S.cane.nome || 'Diego') + ': ' + o.f.nome;
+  const opt = {
+    body: 'Dose delle ' + o.time + (o.f.dose ? ' - ' + o.f.dose : ''),
+    icon: './icons/icon-192.png', badge: './icons/icon-192.png', tag: o.key, requireInteraction: true
+  };
+  try {
+    if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+      navigator.serviceWorker.ready.then(r => r.showNotification(titolo, opt)).catch(() => { new Notification(titolo, opt); });
+    } else { new Notification(titolo, opt); }
+  } catch (e) { }
+  if (vista === 'oggi') aggiorna();
+}
+function chiediNotifiche() {
+  if (!('Notification' in window)) { toast('Questo browser non supporta le notifiche'); return; }
+  if (Notification.permission === 'granted') {
+    S.notifiche = !S.notifiche; salva(); programmaNotifiche(); sheetImpostazioni();
+    toast(S.notifiche ? 'Notifiche attive' : 'Notifiche disattivate');
+    return;
+  }
+  Notification.requestPermission().then(p => {
+    S.notifiche = (p === 'granted'); salva(); programmaNotifiche(); sheetImpostazioni();
+    toast(p === 'granted' ? 'Notifiche attive' : 'Permesso negato');
+  });
+}
+
+/* =========================================================================
+   Calendario (.ics), riepilogo, backup
+   ========================================================================= */
+function icsDi(f) {
+  const z = n => String(n).padStart(2, '0');
+  const d = new Date();
+  const stamp = d.getUTCFullYear() + z(d.getUTCMonth() + 1) + z(d.getUTCDate()) + 'T' + z(d.getUTCHours()) + z(d.getUTCMinutes()) + z(d.getUTCSeconds()) + 'Z';
+  const sanit = s => String(s).replace(/[\\;,]/g, m => '\\' + m).replace(/\n/g, '\\n');
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//diego-terapie//IT', 'CALSCALE:GREGORIAN'];
+  const orari = f.tipo === 'prog' ? (f.orari || []) : [];
+  orari.forEach((t, i) => {
+    const dt = (f.inizio || oggiYmd()).replace(/-/g, '') + 'T' + t.replace(':', '') + '00';
+    const rr = ['FREQ=DAILY', 'INTERVAL=' + Math.max(1, f.ogniGiorni || 1)];
+    if (f.fine) rr.push('UNTIL=' + f.fine.replace(/-/g, '') + 'T235900');
+    L.push('BEGIN:VEVENT', 'UID:' + f.id + '-' + i + '@diego-terapie', 'DTSTAMP:' + stamp,
+      'DTSTART:' + dt, 'DURATION:PT10M', 'RRULE:' + rr.join(';'),
+      'SUMMARY:' + sanit((S.cane.nome || 'Diego') + ': ' + f.nome + (f.dose ? ' (' + f.dose + ')' : '')),
+      'DESCRIPTION:' + sanit((f.via ? f.via + '. ' : '') + (f.note || '')),
+      'BEGIN:VALARM', 'TRIGGER:PT0M', 'ACTION:DISPLAY', 'DESCRIPTION:' + sanit(f.nome), 'END:VALARM', 'END:VEVENT');
+  });
+  L.push('END:VCALENDAR');
+  return L.join('\r\n');
+}
+function esportaIcs(id) {
+  const f = byId(id);
+  if (!f) return;
+  if (f.tipo !== 'prog' || !(f.orari || []).length) { toast('Serve almeno un orario fisso'); return; }
+  scarica(f.nome.replace(/[^\w\-]+/g, '_').toLowerCase() + '.ics', icsDi(f), 'text/calendar;charset=utf-8');
+  toast('Apri il file per aggiungerlo al calendario');
+}
+function scarica(nome, testo, mime) {
+  try {
+    const b = new Blob([testo], { type: mime || 'text/plain;charset=utf-8' });
+    const u = URL.createObjectURL(b);
+    const a = document.createElement('a');
+    a.href = u; a.download = nome; a.rel = 'noopener';
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(u); a.remove(); }, 1500);
+  } catch (e) { toast('Download non riuscito'); }
+}
+function testoRiepilogo() {
+  const righe = [];
+  righe.push('Terapie di ' + (S.cane.nome || 'Diego') + ' - aggiornato al ' + new Date().toLocaleString('it-IT'));
+  if (S.cane.note) righe.push(S.cane.note);
+  righe.push('');
+  righe.push('IN CORSO:');
+  const att = S.farmaci.filter(f => f.attivo);
+  if (!att.length) righe.push('- nessuna terapia attiva');
+  att.forEach(f => righe.push('- ' + f.nome + (f.dose ? ', ' + f.dose : '') + (f.via ? ' (' + f.via + ')' : '') + ': ' + descrizioneSchema(f) +
+    (f.fine ? ', fino al ' + parseYmd(f.fine).toLocaleDateString('it-IT') : '') + (f.note ? ' [' + f.note + ']' : '')));
+  righe.push('');
+  righe.push('ULTIMI 7 GIORNI:');
+  for (let i = 0; i < 7; i++) {
+    const ds = ymdOff(-i);
+    const v = [];
+    for (const k in S.log) {
+      if (k.split('|')[1] !== ds) continue;
+      const l = S.log[k], f = byId(k.split('|')[0]);
+      v.push({ at: l.at, skip: l.skip, txt: (f ? f.nome : '?') + (f && f.dose ? ' (' + f.dose + ')' : '') });
+    }
+    S.extra.filter(e => ymd(new Date(e.at)) === ds).forEach(e => {
+      const f = byId(e.fid);
+      v.push({ at: e.at, txt: (f ? f.nome : '?') + ' [fuori programma' + (e.nota ? ': ' + e.nota : '') + ']' });
+    });
+    if (!v.length) continue;
+    v.sort((a, b) => a.at - b.at);
+    righe.push(parseYmd(ds).toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' }) + ':');
+    v.forEach(x => righe.push('  ' + (x.skip ? 'SALTATA' : hhmm(new Date(x.at))) + '  ' + x.txt));
+  }
+  return righe.join('\n');
+}
+function copia(txt) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(() => toast('Riepilogo copiato')).catch(() => copiaFallback(txt));
+  } else copiaFallback(txt);
+}
+function copiaFallback(txt) {
+  const t = document.createElement('textarea');
+  t.value = txt; t.style.position = 'fixed'; t.style.opacity = '0';
+  document.body.appendChild(t); t.focus(); t.select();
+  try { document.execCommand('copy'); toast('Riepilogo copiato'); }
+  catch (e) { toast('Copia non riuscita'); }
+  t.remove();
+}
+function sheetRiepilogo() {
+  const t = testoRiepilogo();
+  sheet('Riepilogo', '<textarea id="r_txt" style="min-height:300px;font-size:.86rem">' + esc(t) + '</textarea>' +
+    '<button class="primary" data-act="copia-riep">Copia</button>' +
+    '<button class="secondary" data-act="scarica-riep">Salva come file</button>');
+}
+function esportaBackup() {
+  S.backup = Date.now(); salva();
+  scarica('diego-backup-' + oggiYmd() + '.json', JSON.stringify(S), 'application/json');
+  toast('Backup salvato nei download');
+}
+function importaBackup() {
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = 'application/json,.json';
+  inp.onchange = () => {
+    const file = inp.files && inp.files[0];
+    if (!file) return;
+    const fr = new FileReader();
+    fr.onload = () => {
+      try {
+        const d = JSON.parse(fr.result);
+        if (!d || !Array.isArray(d.farmaci)) throw 0;
+        if (!confirm('Ripristinare il backup? I dati attuali vengono sostituiti.\n\nNel file: ' + d.farmaci.length + ' farmaci.')) return;
+        S = Object.assign(vuoto(), d);
+        salva(); chiudiSheet(); aggiorna(); toast('Backup ripristinato');
+      } catch (e) { toast('File non valido'); }
+    };
+    fr.readAsText(file);
+  };
+  inp.click();
+}
+
+/* =========================================================================
+   Toast
+   ========================================================================= */
+let toastT = null;
+function toast(testo, azione, fn) {
+  chiudiToast();
+  const d = document.createElement('div');
+  d.id = 'toast';
+  d.appendChild(document.createTextNode(testo));
+  if (azione) {
+    const b = document.createElement('button');
+    b.textContent = azione;
+    b.onclick = fn;
+    d.appendChild(b);
+  }
+  document.body.appendChild(d);
+  toastT = setTimeout(() => { d.classList.add('out'); setTimeout(chiudiToast, 260); }, azione ? 6000 : 2600);
+}
+function chiudiToast() {
+  if (toastT) { clearTimeout(toastT); toastT = null; }
+  const t = document.getElementById('toast');
+  if (t) t.remove();
+}
+
+/* =========================================================================
+   Click unico per tutta l'app
+   ========================================================================= */
+document.addEventListener('click', ev => {
+  const el = ev.target.closest('[data-act]');
+  if (!el) return;
+  const a = el.dataset.act;
+  const key = el.dataset.key, id = el.dataset.id, fid = el.dataset.fid;
+
+  switch (a) {
+    case 'scrim': if (ev.target === el) chiudiSheet(); return;
+    case 'chiudi': chiudiSheet(); return;
+    case 'vista': vista = el.dataset.v; giorno = 0; aggiorna(); return;
+    case 'gg': {
+      const n = giorno + Number(el.dataset.d);
+      if (n < -60 || n > 60) return;
+      giorno = n; aggiorna(); return;
+    }
+    case 'impostazioni': sheetImpostazioni(); return;
+    case 'nuovo': sheetMed(null); return;
+    case 'edit': chiudiSheet(); sheetMed(id); return;
+
+    /* dosi */
+    case 'presa': {
+      const p = key.split('|');
+      const quando = p[1] < oggiYmd() ? alleOre(p[1], p[2]).getTime() : Date.now();
+      chiudiSheet(); segnaPresa(key, quando, false); return;
+    }
+    case 'salta': chiudiSheet(); salta(key); return;
+    case 'annulla-log': chiudiSheet(); annullaLog(key); return;
+    case 'menu-dose': menuDose(key); return;
+    case 'orario-sheet': sheetOrario(key); return;
+    case 'salva-orario': {
+      const d = document.getElementById('o_data').value, o = document.getElementById('o_ora').value;
+      if (!d || !o) { toast('Metti giorno e ora'); return; }
+      chiudiSheet(); segnaPresa(key, alleOre(d, o).getTime(), true); return;
+    }
+    case 'del-log': if (confirm('Eliminare questa registrazione?')) { delete S.log[key]; salva(); aggiorna(); } return;
+
+    /* fuori programma */
+    case 'extra-sheet': sheetExtra(null); return;
+    case 'extra-ora': doseExtra(fid, Date.now(), '', false); return;
+    case 'salva-extra': {
+      const f = document.getElementById('e_fid').value;
+      const d = document.getElementById('e_data').value, o = document.getElementById('e_ora').value;
+      const n = document.getElementById('e_nota').value.trim();
+      if (!d || !o) { toast('Metti giorno e ora'); return; }
+      if (doseExtra(f, alleOre(d, o).getTime(), n, false)) chiudiSheet();
+      return;
+    }
+    case 'del-extra': if (confirm('Eliminare questa registrazione?')) { S.extra = S.extra.filter(x => x.id !== id); salva(); aggiorna(); } return;
+
+    /* scheda farmaco */
+    case 'menu-med': {
+      const f = byId(id);
+      if (!f) return;
+      sheet(f.nome,
+        '<button class="menu-item" data-act="edit" data-id="' + id + '"><span class="mi">' + I.edit + '</span>Modifica</button>' +
+        (f.tipo === 'prog' ? '<button class="menu-item" data-act="ics" data-id="' + id + '"><span class="mi">' + I.cal + '</span>Promemoria nel calendario</button>' : '') +
+        '<button class="menu-item" data-act="extra-sheet-f" data-fid="' + id + '"><span class="mi">' + I.piu + '</span>Registra una dose adesso</button>' +
+        '<button class="menu-item" data-act="sospendi" data-id="' + id + '"><span class="mi">' + (f.attivo ? I.pausa : I.play) + '</span>' + (f.attivo ? 'Sospendi' : 'Riprendi') + '</button>' +
+        '<button class="menu-item dng" data-act="elimina-med" data-id="' + id + '"><span class="mi">' + I.cest + '</span>Elimina</button>');
+      return;
+    }
+    case 'extra-sheet-f': sheetExtra(fid); return;
+    case 'tipo': leggiDraft(); draft.tipo = el.dataset.t; rifaiMed(); return;
+    case 'add-ora': {
+      leggiDraft();
+      const u = draft.orari.length ? draft.orari[draft.orari.length - 1] : '08:00';
+      const h = (Number(u.split(':')[0]) + 8) % 24;
+      draft.orari.push(String(h).padStart(2, '0') + ':' + u.split(':')[1]);
+      rifaiMed(); return;
+    }
+    case 'del-ora': leggiDraft(); draft.orari.splice(Number(el.dataset.i), 1); rifaiMed(); return;
+    case 'genera': {
+      leggiDraft();
+      const ore = Math.min(24, Math.max(1, Number(document.getElementById('g_ore').value) || 8));
+      const da = document.getElementById('g_da').value || '08:00';
+      const p = da.split(':').map(Number);
+      const out = [];
+      for (let m = p[0] * 60 + p[1]; m < p[0] * 60 + p[1] + 1440; m += ore * 60) {
+        const mm = ((m % 1440) + 1440) % 1440;
+        const s = pad(Math.floor(mm / 60)) + ':' + pad(mm % 60);
+        if (out.indexOf(s) < 0) out.push(s);
+      }
+      draft.orari = out.sort();
+      rifaiMed(); return;
+    }
+    case 'durata': {
+      leggiDraft();
+      const n = Number(el.dataset.n);
+      if (!n) draft.fine = '';
+      else {
+        const d = parseYmd(draft.inizio || oggiYmd());
+        d.setDate(d.getDate() + n - 1);
+        draft.fine = ymd(d);
+      }
+      rifaiMed(); return;
+    }
+    case 'colore': leggiDraft(); draft.colore = Number(el.dataset.i); rifaiMed(); return;
+    case 'salva-med': salvaMed(); return;
+    case 'sospendi': {
+      const f = byId(id);
+      f.attivo = !f.attivo; salva(); chiudiSheet(); aggiorna();
+      toast(f.attivo ? 'Terapia ripresa' : 'Terapia sospesa');
+      return;
+    }
+    case 'elimina-med': {
+      const f = byId(id);
+      if (!f) return;
+      if (!confirm('Eliminare ' + f.nome + '?\n\nLo storico delle dose gia' + String.fromCharCode(39) + ' registrate resta, ma senza il nome del farmaco.')) return;
+      S.farmaci = S.farmaci.filter(x => x.id !== id);
+      salva(); chiudiSheet(); aggiorna(); toast('Farmaco eliminato');
+      return;
+    }
+
+    /* impostazioni */
+    case 'salva-imp': {
+      S.cane.nome = (document.getElementById('s_nome').value || 'Diego').trim();
+      S.cane.note = document.getElementById('s_note').value.trim();
+      salva(); chiudiSheet(); aggiorna(); toast('Salvato');
+      return;
+    }
+    case 'notifiche': chiediNotifiche(); return;
+    case 'installa': {
+      if (!promptInstall) return;
+      promptInstall.prompt();
+      promptInstall.userChoice.then(() => { promptInstall = null; chiudiSheet(); });
+      return;
+    }
+    case 'riepilogo': sheetRiepilogo(); return;
+    case 'copia-riep': copia(document.getElementById('r_txt').value); return;
+    case 'scarica-riep': scarica('diego-riepilogo-' + oggiYmd() + '.txt', document.getElementById('r_txt').value); return;
+    case 'esporta': esportaBackup(); return;
+    case 'importa': importaBackup(); return;
+    case 'ics': esportaIcs(id); return;
+    case 'azzera': {
+      if (!confirm('Cancellare farmaci e storico? Non si torna indietro.')) return;
+      if (!confirm('Sicuro? Salva prima un backup se ti serve.')) return;
+      S = vuoto(); salva(); chiudiSheet(); aggiorna(); toast('Tutto cancellato');
+      return;
+    }
+  }
+});
+
+document.getElementById('fab').addEventListener('click', () => sheetMed(null));
+
+/* =========================================================================
+   Avvio
+   ========================================================================= */
+aggiorna();
+
+setInterval(() => { if (!sheetAperto()) aggiorna(); }, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !sheetAperto()) aggiorna(); });
+
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => { }));
+}
+</script>
+</body>
+</html>
