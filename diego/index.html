@@ -64,23 +64,6 @@ main{padding:14px 16px 20px;max-width:620px;margin:0 auto}
   text-transform:uppercase;letter-spacing:.09em;margin:0 2px 8px}
 .sect-h .count{background:var(--surface2);border-radius:20px;padding:1px 8px;font-size:.7rem;letter-spacing:0}
 
-/* ---------- HERO prossima dose ---------- */
-.hero{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:22px;
-  box-shadow:0 1px 2px rgba(0,0,0,.04)}
-.hero.late{border-color:var(--late);background:var(--lateL)}
-.hero-k{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--muted)}
-.hero.late .hero-k{color:var(--late)}
-.hero-t{font-size:1.9rem;font-weight:700;letter-spacing:-.03em;margin:4px 0 2px;line-height:1.1}
-.hero-s{font-size:.9rem;color:var(--muted)}
-.hero-list{margin-top:13px;display:flex;flex-direction:column;gap:9px}
-.hero-row{display:flex;align-items:center;gap:10px}
-.hero-row .nm{flex:1;min-width:0;font-weight:600;font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hero-row .nm span{display:block;font-weight:400;font-size:.8rem;color:var(--muted)}
-.big{background:var(--acc);color:var(--accT);border-radius:12px;padding:11px 18px;font-weight:600;font-size:.95rem;
-  flex-shrink:0}
-.big:active{filter:brightness(.92)}
-.big.red{background:var(--late);color:#fff}
-
 /* ---------- CARD DOSE ---------- */
 .dose{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:11px 12px;
   display:flex;align-items:center;gap:11px;margin-bottom:7px}
@@ -703,26 +686,9 @@ function viewOggi() {
 
   let html = '';
 
-  /* --- riquadro in alto: le prossime dosi. Il ritardo lo dice la
-         barra in basso, cosi' qui non c'e' un allarme fisso. --- */
-  if (giorno === 0) {
-    const pr = prossime();
-    if (pr.length) {
-      const et = etichettaFascia(pr[0].date, pr[0].slot);
-      html += '<div class="hero"><div class="hero-k">Prossime dosi</div>' +
-        '<div class="hero-t">' + et.charAt(0).toUpperCase() + et.slice(1) + '</div>' +
-        '<div class="hero-s">' + pr.length + (pr.length === 1 ? ' farmaco' : ' farmaci') + '</div>' +
-        '<div class="hero-list">' + pr.map(o =>
-          '<div class="hero-row"><div class="nm">' + esc(o.f.nome) + (o.f.dose ? '<span>' + esc(o.f.dose) + '</span>' : '') + '</div>' +
-          (pr[0].date === oggiYmd() ? '<button class="big" data-act="presa" data-key="' + o.key + '">Dato</button>' : '') +
-          '</div>').join('') +
-        '</div></div>';
-    } else if (vere.length) {
-      html += '<div class="hero"><div class="hero-k">Tutto fatto</div>' +
-        '<div class="hero-t">Nessuna dose in sospeso</div>' +
-        '<div class="hero-s">Le ' + vere.length + ' dosi di oggi sono state date.</div></div>';
-    }
-  }
+  /* Niente riquadri in cima: si parte subito dalle fasce della
+     giornata. Il ritardo lo dice la barra in basso, e quante dosi
+     sono state date lo dice l'intestazione. */
 
   /* --- il giorno, fascia per fascia --- */
   if (occ.length) {
