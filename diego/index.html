@@ -145,12 +145,6 @@ main{padding:14px 16px 20px;max-width:620px;margin:0 auto}
 .bdg{position:absolute;top:4px;left:50%;margin-left:4px;background:var(--late);color:#fff;border-radius:20px;
   min-width:17px;height:17px;font-size:.63rem;display:flex;align-items:center;justify-content:center;padding:0 4px}
 
-/* ---------- FAB ---------- */
-.fab{position:fixed;right:16px;bottom:calc(84px + var(--safe));z-index:55;background:var(--acc);color:var(--accT);
-  width:54px;height:54px;border-radius:17px;display:flex;align-items:center;justify-content:center;
-  box-shadow:0 6px 18px rgba(0,0,0,.2)}
-.fab:active{filter:brightness(.92)}
-
 /* ---------- SHEET ---------- */
 .scrim{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;
   justify-content:center;animation:fade .15s ease}
@@ -171,18 +165,6 @@ input:focus,select:focus,textarea:focus{border-color:var(--acc)}
 textarea{min-height:68px;resize:vertical}
 .row{display:flex;gap:9px}
 .row>*{flex:1;min-width:0}
-.seg{display:flex;gap:6px;background:var(--surface2);padding:4px;border-radius:12px}
-.seg button{flex:1;padding:8px 6px;border-radius:9px;font-size:.86rem;font-weight:600;color:var(--muted)}
-.seg button.on{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08)}
-.times{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
-.tchip{display:flex;align-items:center;gap:4px;background:var(--surface);border:1px solid var(--lineS);
-  border-radius:11px;padding:5px 6px 5px 10px;font-variant-numeric:tabular-nums;font-weight:600}
-.tchip input{border:none;background:none;padding:0;width:72px;font-weight:600;font-size:.95rem}
-.tchip .x{color:var(--muted);width:24px;height:24px;display:flex;align-items:center;justify-content:center}
-.addt{border:1px dashed var(--lineS);border-radius:11px;padding:8px 12px;color:var(--acc);font-weight:600;font-size:.88rem}
-.swatches{display:flex;gap:10px;flex-wrap:wrap}
-.sw{width:32px;height:32px;border-radius:50%;border:2px solid transparent}
-.sw.on{border-color:var(--text)}
 .hint{font-size:.78rem;color:var(--muted);margin-top:7px;line-height:1.45}
 .primary{width:100%;background:var(--acc);color:var(--accT);border-radius:13px;padding:14px;font-weight:700;
   font-size:1rem;margin-top:20px}
@@ -211,9 +193,6 @@ svg{display:block}
 <body>
 <header id="hdr"></header>
 <main id="app"></main>
-<button class="fab hide" id="fab" aria-label="Aggiungi farmaco">
-  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-</button>
 <nav class="tabbar" id="tabs"></nav>
 <div id="sheet-root"></div>
 <script>
@@ -230,15 +209,125 @@ const PAL = ['#2F6F62', '#37699E', '#7A54AE', '#A86224', '#A8402B', '#4F8233', '
 const GRACE = 15 * 60 * 1000;          // dopo 15 min una dose non data e' "in ritardo"
 const RAVVIC = 60 * 60 * 1000;         // avviso se due dosi dello stesso farmaco a meno di 1h
 
-/* ---------- stato ---------- */
+/* =========================================================================
+   ELENCO DEI FARMACI
+   Si aggiorna qui, nel codice: l'app non ha piu' il modulo per aggiungerli.
+   Campi di una voce:
+     id          stringa fissa e unica. NON va piu' cambiata dopo il primo
+                 uso: lo storico delle dosi e' agganciato a questo id.
+     nome        come lo chiami tu
+     dose        testo libero, es. '1 compressa da 100 mg', '0,4 ml'
+     via         'Bocca' | 'Sotto.' | 'Occhi' | 'Orecchie' | 'Pelle' | 'Vena' | 'Altro'
+     tipo        'prog' = a orari fissi, 'bisogno' = solo quando serve
+     orari       ['08:00','20:00']  (solo per tipo 'prog')
+     ogniGiorni  1 = tutti i giorni, 2 = a giorni alterni, 7 = settimanale
+     inizio      'AAAA-MM-GG' (serve anche come riferimento per ogniGiorni)
+     fine        'AAAA-MM-GG' oppure '' se la terapia non ha una fine
+     note        promemoria, es. 'a stomaco pieno'
+     colore      0-7, indice della tavolozza PAL qui sopra
+     attivo      false per sospendere una terapia senza perdere lo storico
+   ========================================================================= */
+const FARMACI = [
+
+  /* --- gia' in corso --------------------------------------------------- */
+  {
+    id: 'brospet', nome: 'Brospet', dose: '2 compresse', via: 'Bocca',
+    tipo: 'prog', orari: ['08:00', '20:00'], ogniGiorni: 1,
+    inizio: '2026-11-24', fine: '2026-12-03',
+    note: 'Compresse non divisibili: 2 intere a dose. Iniziato la sera del 24.', colore: 0
+  },
+  {
+    id: 'profluid', nome: 'Profluid Pet', dose: '3 ml di sciroppo', via: 'Bocca',
+    tipo: 'prog', orari: ['08:00'], ogniGiorni: 1,
+    inizio: '2026-11-25', fine: '2026-12-09',
+    note: '', colore: 6
+  },
+
+  /* --- stomaco: va dato per primo -------------------------------------- */
+  {
+    id: 'omeprazolo', nome: 'Omeprazolo', dose: '1 compressa', via: 'Bocca',
+    tipo: 'prog', orari: ['07:30'], ogniGiorni: 1,
+    inizio: '2026-11-29', fine: '2026-12-19',
+    note: 'Sempre il primo della mattina, mezz’ora prima degli altri. Dura quanto il Deltacortene.', colore: 3
+  },
+
+  /* --- cortisone a scalare: quattro fasi di seguito --------------------- */
+  {
+    id: 'deltacortene-1', nome: 'Deltacortene', dose: '1 compressa', via: 'Bocca',
+    tipo: 'prog', orari: ['08:00'], ogniGiorni: 1,
+    inizio: '2026-11-29', fine: '2026-12-05',
+    note: 'Fase 1 di 4: dose piena per 7 giorni. A stomaco pieno, dopo l’Omeprazolo.', colore: 4
+  },
+  {
+    id: 'deltacortene-2', nome: 'Deltacortene', dose: 'mezza compressa', via: 'Bocca',
+    tipo: 'prog', orari: ['08:00'], ogniGiorni: 1,
+    inizio: '2026-12-06', fine: '2026-12-10',
+    note: 'Fase 2 di 4: mezza compressa per 5 giorni. A stomaco pieno.', colore: 4
+  },
+  {
+    id: 'deltacortene-3', nome: 'Deltacortene', dose: 'un quarto di compressa', via: 'Bocca',
+    tipo: 'prog', orari: ['08:00'], ogniGiorni: 1,
+    inizio: '2026-12-11', fine: '2026-12-13',
+    note: 'Fase 3 di 4: un quarto di compressa per 3 giorni. A stomaco pieno.', colore: 4
+  },
+  {
+    id: 'deltacortene-4', nome: 'Deltacortene', dose: 'un ottavo di compressa', via: 'Bocca',
+    tipo: 'prog', orari: ['08:00'], ogniGiorni: 2,
+    inizio: '2026-12-15', fine: '2026-12-19',
+    note: 'Fase 4 di 4: un ottavo a giorni alterni, 3 volte (15, 17 e 19 dicembre). Poi finita.', colore: 4
+  },
+
+  /* --- le altre terapie ------------------------------------------------- */
+  {
+    id: 'cistopiu', nome: 'Cistopiù', dose: '3 compresse', via: 'Bocca',
+    tipo: 'prog', orari: ['08:00', '20:00'], ogniGiorni: 1,
+    inizio: '2026-11-29', fine: '2026-12-28',
+    note: '', colore: 1
+  },
+  {
+    id: 'legart', nome: 'Legart maxi', dose: '1 compressa', via: 'Bocca',
+    tipo: 'prog', orari: ['08:00'], ogniGiorni: 1,
+    inizio: '2026-11-29', fine: '2027-01-27',
+    note: '', colore: 5
+  },
+  {
+    id: 'miraclin', nome: 'Miraclin', dose: '2 compresse', via: 'Bocca',
+    tipo: 'prog', orari: ['08:00'], ogniGiorni: 1,
+    inizio: '2026-11-29', fine: '2026-12-08',
+    note: '', colore: 2
+  },
+
+  /* --- inalatori: prima il Ventolin, 5 minuti dopo il Fluspiral --------- */
+  {
+    id: 'ventolin', nome: 'Ventolin', dose: '2 spruzzi', via: 'Spray',
+    tipo: 'prog', orari: ['08:00', '20:00'], ogniGiorni: 1,
+    inizio: '2026-11-29', fine: '',
+    note: 'Va prima del Fluspiral.', colore: 7
+  },
+  {
+    id: 'fluspiral', nome: 'Fluspiral', dose: '1 spruzzo', via: 'Spray',
+    tipo: 'prog', orari: ['08:05', '20:05'], ogniGiorni: 1,
+    inizio: '2026-11-29', fine: '',
+    note: '5 minuti dopo il Ventolin.', colore: 7
+  }
+
+];
+
+/* ---------- stato (solo quello che si crea usando l'app) ---------- */
 function vuoto() {
-  return { v: 1, cane: { nome: 'Diego', note: '' }, farmaci: [], log: {}, extra: [], notifiche: false, backup: null };
+  return { v: 1, cane: { nome: 'Diego', note: '' }, log: {}, extra: [], notifiche: false, backup: null };
 }
 let S = carica();
 function carica() {
   try {
     const r = JSON.parse(localStorage.getItem(LS));
-    if (r && Array.isArray(r.farmaci)) return Object.assign(vuoto(), r);
+    if (r && typeof r === 'object') {
+      const s = Object.assign(vuoto(), r);
+      delete s.farmaci;                 // l'elenco ora vive nel codice, non nel telefono
+      if (!s.log || typeof s.log !== 'object') s.log = {};
+      if (!Array.isArray(s.extra)) s.extra = [];
+      return s;
+    }
   } catch (e) { }
   return vuoto();
 }
@@ -249,7 +338,6 @@ function salva() {
 
 let vista = 'oggi';
 let giorno = 0;        // 0 = oggi, -1 = ieri, +1 = domani
-let draft = null;      // farmaco in modifica nello sheet
 let undoDati = null;
 
 /* ---------- date ---------- */
@@ -299,7 +387,7 @@ function durata(ms) {
 
 /* ---------- utilita' ---------- */
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const byId = id => S.farmaci.find(f => f.id === id);
+const byId = id => FARMACI.find(f => f.id === id);
 const nuovoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const col = f => PAL[(f && f.colore) || 0] || PAL[0];
 
@@ -333,8 +421,8 @@ const I = {
    ========================================================================= */
 function occorrenze(ds) {
   const out = [];
-  for (const f of S.farmaci) {
-    if (!f.attivo || f.tipo !== 'prog') continue;
+  for (const f of FARMACI) {
+    if (f.attivo === false || f.tipo !== 'prog') continue;
     if (f.inizio && ds < f.inizio) continue;
     if (f.fine && ds > f.fine) continue;
     const og = Math.max(1, f.ogniGiorni || 1);
@@ -445,8 +533,9 @@ function renderHeader() {
       '</div>';
   } else {
     const tit = vista === 'farmaci' ? 'Farmaci' : 'Storico';
+    const sosp = FARMACI.filter(f => f.attivo === false).length;
     const sub = vista === 'farmaci'
-      ? S.farmaci.filter(f => f.attivo).length + ' in corso' + (S.farmaci.some(f => !f.attivo) ? ', ' + S.farmaci.filter(f => !f.attivo).length + ' sospesi' : '')
+      ? (FARMACI.length - sosp) + ' in corso' + (sosp ? ', ' + sosp + ' sospesi' : '')
       : 'tutto quello che Diego ha preso';
     h.innerHTML = '<div class="htop"><div style="flex:1;min-width:0"><h1>' + tit + '</h1><div class="hsub">' + esc(sub) + '</div></div>' +
       '<button class="icobtn" data-act="impostazioni" aria-label="Impostazioni">' + I.gear + '</button></div>';
@@ -460,7 +549,6 @@ function renderTabs() {
     '<button class="tab' + (vista === x[0] ? ' on' : '') + '" data-act="vista" data-v="' + x[0] + '">' +
     x[2] + (x[0] === 'oggi' && n ? '<span class="bdg">' + n + '</span>' : '') + '<span>' + x[1] + '</span></button>'
   ).join('');
-  document.getElementById('fab').classList.toggle('hide', vista !== 'farmaci');
 }
 
 function renderMain() {
@@ -476,13 +564,12 @@ function viewOggi() {
   const ds = ymdOff(giorno);
   const now = Date.now();
   const occ = occorrenze(ds);
-  const bisogno = S.farmaci.filter(f => f.attivo && f.tipo === 'bisogno');
+  const bisogno = FARMACI.filter(f => f.attivo !== false && f.tipo === 'bisogno');
   const extraOggi = S.extra.filter(e => ymd(new Date(e.at)) === ds).sort((a, b) => a.at - b.at);
 
-  if (!S.farmaci.length) {
+  if (!FARMACI.length) {
     return '<div class="empty"><div class="em">' + I.med + '</div>' +
-      '<p>Qui compaiono le dosi di Diego, una riga per ogni orario.<br>Comincia aggiungendo un farmaco.</p>' +
-      '<button class="ghost" data-act="nuovo">Aggiungi il primo farmaco</button></div>';
+      '<p>Nessuna terapia in elenco.<br>I farmaci di Diego si aggiungono nel codice dell' + String.fromCharCode(39) + 'app.</p></div>';
   }
 
   let html = '';
@@ -545,7 +632,7 @@ function viewOggi() {
       const f = byId(e.fid);
       return '<div class="dose is-done"><div class="time"><b>' + hhmm(new Date(e.at)) + '</b><small>dato</small></div>' +
         '<div class="dot" style="background:' + col(f) + '"></div>' +
-        '<div class="info"><div class="n">' + esc(f ? f.nome : 'Farmaco eliminato') + '</div>' +
+        '<div class="info"><div class="n">' + esc(f ? f.nome : 'Farmaco non in elenco') + '</div>' +
         '<div class="d">' + esc(e.nota || (f && f.dose) || '') + '</div></div>' +
         '<button class="more" data-act="del-extra" data-id="' + e.id + '" aria-label="Elimina">' + I.cest + '</button></div>';
     }).join('') + '</div>';
@@ -592,19 +679,19 @@ function cardDose(o, now, ds) {
 
 /* ---------- FARMACI ---------- */
 function viewFarmaci() {
-  if (!S.farmaci.length) {
+  if (!FARMACI.length) {
     return '<div class="empty"><div class="em">' + I.med + '</div>' +
-      '<p>Nessun farmaco inserito.</p><button class="ghost" data-act="nuovo">Aggiungi farmaco</button></div>';
+      '<p>Nessuna terapia in elenco.<br>I farmaci di Diego si aggiungono nel codice dell' + String.fromCharCode(39) + 'app.</p></div>';
   }
-  const attivi = S.farmaci.filter(f => f.attivo);
-  const sosp = S.farmaci.filter(f => !f.attivo);
+  const attivi = FARMACI.filter(f => f.attivo !== false);
+  const sosp = FARMACI.filter(f => f.attivo === false);
   let h = '';
   if (attivi.length) h += '<div class="sect"><div class="sect-h">In corso<span class="count">' + attivi.length + '</span></div>' + attivi.map(cardMed).join('') + '</div>';
   if (sosp.length) h += '<div class="sect"><div class="sect-h">Sospesi<span class="count">' + sosp.length + '</span></div>' + sosp.map(cardMed).join('') + '</div>';
   return h;
 }
 function cardMed(f) {
-  return '<div class="med' + (f.attivo ? '' : ' off') + '" data-act="edit" data-id="' + f.id + '">' +
+  return '<div class="med' + (f.attivo === false ? ' off' : '') + '">' +
     '<div class="dot" style="background:' + col(f) + ';min-height:44px"></div>' +
     '<div class="info"><div class="n">' + esc(f.nome) + '</div>' +
     (f.dose ? '<div class="d">' + esc(f.dose) + '</div>' : '') +
@@ -612,7 +699,7 @@ function cardMed(f) {
     (f.note ? '<div class="sched" style="opacity:.85">' + esc(f.note) + '</div>' : '') +
     '<div>' + (f.via ? '<span class="pill">' + esc(f.via) + '</span>' : '') +
     (f.fine ? '<span class="pill">fino al ' + parseYmd(f.fine).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) + '</span>' : '') +
-    (f.attivo ? '' : '<span class="pill">sospeso</span>') + '</div></div>' +
+    (f.attivo === false ? '<span class="pill">sospeso</span>' : '') + '</div></div>' +
     '<button class="more" data-act="menu-med" data-id="' + f.id + '" aria-label="Altro">' + I.dots + '</button></div>';
 }
 function descrizioneSchema(f) {
@@ -630,11 +717,11 @@ function viewStorico() {
     const l = S.log[k];
     const p = k.split('|');
     const f = byId(p[0]);
-    voci.push({ at: l.at, skip: !!l.skip, f: f, prev: alleOre(p[1], p[2]).getTime(), nome: f ? f.nome : 'Farmaco eliminato', dose: f ? f.dose : '', key: k });
+    voci.push({ at: l.at, skip: !!l.skip, f: f, prev: alleOre(p[1], p[2]).getTime(), nome: f ? f.nome : 'Farmaco non in elenco', dose: f ? f.dose : '', key: k });
   }
   for (const e of S.extra) {
     const f = byId(e.fid);
-    voci.push({ at: e.at, extra: true, f: f, nome: f ? f.nome : 'Farmaco eliminato', dose: e.nota || (f ? f.dose : ''), id: e.id });
+    voci.push({ at: e.at, extra: true, f: f, nome: f ? f.nome : 'Farmaco non in elenco', dose: e.nota || (f ? f.dose : ''), id: e.id });
   }
   if (!voci.length) {
     return '<div class="empty"><div class="em">' + I.stor + '</div><p>Ancora nessuna dose registrata.<br>Quello che segni come dato finisce qui.</p></div>';
@@ -668,110 +755,8 @@ function sheet(titolo, corpo) {
     '<button class="icobtn" data-act="chiudi" aria-label="Chiudi">' + I.x + '</button></div>' +
     '<div class="sh-b">' + corpo + '</div></div></div>';
 }
-function chiudiSheet() { document.getElementById('sheet-root').innerHTML = ''; draft = null; }
+function chiudiSheet() { document.getElementById('sheet-root').innerHTML = ''; }
 const sheetAperto = () => !!document.querySelector('.scrim');
-
-/* ---------- scheda farmaco ---------- */
-function sheetMed(id) {
-  draft = id ? JSON.parse(JSON.stringify(byId(id))) : {
-    id: null, nome: '', dose: '', via: 'Bocca', tipo: 'prog', orari: ['08:00', '20:00'],
-    ogniGiorni: 1, inizio: oggiYmd(), fine: '', note: '', colore: S.farmaci.length % PAL.length, attivo: true
-  };
-  sheet(id ? 'Modifica farmaco' : 'Nuovo farmaco', corpoMed());
-  const n = document.getElementById('m_nome');
-  if (n && !id) setTimeout(() => n.focus(), 250);
-}
-function leggiDraft() {
-  const v = i => { const e = document.getElementById(i); return e ? e.value : undefined; };
-  if (v('m_nome') !== undefined) draft.nome = v('m_nome').trim();
-  if (v('m_dose') !== undefined) draft.dose = v('m_dose').trim();
-  if (v('m_via') !== undefined) draft.via = v('m_via');
-  if (v('m_note') !== undefined) draft.note = v('m_note').trim();
-  if (v('m_inizio') !== undefined) draft.inizio = v('m_inizio');
-  if (v('m_fine') !== undefined) draft.fine = v('m_fine');
-  if (v('m_ogni') !== undefined) draft.ogniGiorni = Number(v('m_ogni')) || 1;
-  const ore = [].slice.call(document.querySelectorAll('.t-in')).map(e => e.value).filter(Boolean);
-  if (document.querySelector('.t-in') || document.getElementById('m_orari_box')) draft.orari = ore;
-}
-function rifaiMed() {
-  leggiDraft();
-  const b = document.querySelector('.sh-b');
-  if (b) b.innerHTML = corpoMed();
-}
-function corpoMed() {
-  const f = draft;
-  const vie = ['Bocca', 'Sotto.', 'Occhi', 'Orecchie', 'Pelle', 'Vena', 'Altro'];
-  let h = '';
-  h += '<label for="m_nome">Farmaco</label>' +
-    '<input type="text" id="m_nome" value="' + esc(f.nome) + '" placeholder="Es. Gabapentin" autocomplete="off" enterkeyhint="next">';
-  h += '<label for="m_dose">Dose</label>' +
-    '<input type="text" id="m_dose" value="' + esc(f.dose) + '" placeholder="Es. mezza compressa da 100 mg" autocomplete="off">';
-  h += '<label for="m_via">Come si da' + String.fromCharCode(39) + '</label><select id="m_via">' +
-    vie.map(x => '<option' + (f.via === x ? ' selected' : '') + '>' + x + '</option>').join('') + '</select>';
-
-  h += '<label>Quando</label><div class="seg">' +
-    '<button class="' + (f.tipo === 'prog' ? 'on' : '') + '" data-act="tipo" data-t="prog">A orari fissi</button>' +
-    '<button class="' + (f.tipo === 'bisogno' ? 'on' : '') + '" data-act="tipo" data-t="bisogno">Al bisogno</button></div>';
-
-  if (f.tipo === 'prog') {
-    h += '<label>Orari della giornata</label><div class="times" id="m_orari_box">' +
-      (f.orari || []).map((t, i) =>
-        '<span class="tchip"><input type="time" class="t-in" value="' + t + '" data-i="' + i + '">' +
-        '<button class="x" data-act="del-ora" data-i="' + i + '" aria-label="Togli orario">' + I.x + '</button></span>').join('') +
-      '<button class="addt" data-act="add-ora">+ orario</button></div>';
-    h += '<div class="row" style="margin-top:9px;align-items:center">' +
-      '<input type="number" id="g_ore" value="8" min="1" max="24" style="max-width:74px" aria-label="Ogni quante ore">' +
-      '<input type="time" id="g_da" value="08:00" style="max-width:120px" aria-label="A partire dalle">' +
-      '<button class="ghost" data-act="genera" style="flex:0 0 auto">Genera</button></div>' +
-      '<div class="hint">"Ogni N ore dalle..." riempie gli orari al posto tuo (es. ogni 8 ore dalle 08:00 = 08:00, 16:00, 24:00).</div>';
-
-    h += '<label for="m_ogni">Ogni quanti giorni</label><select id="m_ogni">' +
-      [[1, 'Tutti i giorni'], [2, 'A giorni alterni'], [3, 'Ogni 3 giorni'], [7, 'Una volta a settimana']]
-        .map(x => '<option value="' + x[0] + '"' + ((f.ogniGiorni || 1) === x[0] ? ' selected' : '') + '>' + x[1] + '</option>').join('') +
-      '</select>';
-  } else {
-    h += '<div class="hint" style="margin-top:10px">Nessun orario fisso: comparira' + String.fromCharCode(39) +
-      ' nella sezione "Al bisogno" di Oggi, con un tasto per registrare quando glielo dai.</div>';
-  }
-
-  h += '<label for="m_inizio">Inizio terapia</label><input type="date" id="m_inizio" value="' + esc(f.inizio || oggiYmd()) + '">';
-  h += '<label for="m_fine">Fine terapia (facoltativa)</label><input type="date" id="m_fine" value="' + esc(f.fine || '') + '">' +
-    '<div class="times" style="margin-top:8px">' +
-    [3, 5, 7, 10, 14].map(n => '<button class="addt" data-act="durata" data-n="' + n + '">' + n + ' giorni</button>').join('') +
-    '<button class="addt" data-act="durata" data-n="0">Senza fine</button></div>';
-
-  h += '<label for="m_note">Note</label><textarea id="m_note" placeholder="Es. a stomaco pieno, mezz' + String.fromCharCode(39) + 'ora dopo i pasti">' + esc(f.note) + '</textarea>';
-
-  h += '<label>Colore</label><div class="swatches">' +
-    PAL.map((c, i) => '<button class="sw' + (i === (f.colore || 0) ? ' on' : '') + '" style="background:' + c + '" data-act="colore" data-i="' + i + '" aria-label="Colore ' + (i + 1) + '"></button>').join('') +
-    '</div>';
-
-  h += '<button class="primary" data-act="salva-med">' + (f.id ? 'Salva modifiche' : 'Aggiungi farmaco') + '</button>';
-  if (f.id) {
-    h += '<button class="secondary" data-act="ics" data-id="' + f.id + '">Promemoria nel calendario del telefono</button>';
-    h += '<button class="secondary" data-act="sospendi" data-id="' + f.id + '">' + (f.attivo ? 'Sospendi la terapia' : 'Riprendi la terapia') + '</button>';
-    h += '<button class="secondary danger" data-act="elimina-med" data-id="' + f.id + '">Elimina farmaco</button>';
-  }
-  return h;
-}
-
-function salvaMed() {
-  leggiDraft();
-  if (!draft.nome) { toast('Manca il nome del farmaco'); return; }
-  if (draft.tipo === 'prog' && !(draft.orari || []).length) { toast('Aggiungi almeno un orario'); return; }
-  if (draft.tipo === 'prog') draft.orari = draft.orari.slice().sort();
-  if (draft.fine && draft.inizio && draft.fine < draft.inizio) { toast('La fine viene prima dell' + String.fromCharCode(39) + 'inizio'); return; }
-  if (draft.id) {
-    const i = S.farmaci.findIndex(x => x.id === draft.id);
-    S.farmaci[i] = draft;
-  } else {
-    draft.id = nuovoId();
-    draft.attivo = true;
-    S.farmaci.push(draft);
-  }
-  salva(); chiudiSheet(); aggiorna();
-  toast('Farmaco salvato');
-}
 
 /* ---------- menu di una dose ---------- */
 function menuDose(key) {
@@ -788,7 +773,6 @@ function menuDose(key) {
     h += '<button class="menu-item" data-act="orario-sheet" data-key="' + key + '"><span class="mi">' + I.tempo + '</span>Correggi l' + String.fromCharCode(39) + 'orario</button>';
     h += '<button class="menu-item" data-act="annulla-log" data-key="' + key + '"><span class="mi">' + I.undo + '</span>Annulla la registrazione</button>';
   }
-  h += '<button class="menu-item" data-act="edit" data-id="' + p[0] + '"><span class="mi">' + I.edit + '</span>Modifica il farmaco</button>';
   sheet('Dose delle ' + p[2], h);
 }
 
@@ -804,11 +788,11 @@ function sheetOrario(key) {
 
 /* ---------- dose fuori programma ---------- */
 function sheetExtra(fid) {
-  if (!S.farmaci.length) { toast('Prima aggiungi un farmaco'); return; }
+  if (!FARMACI.length) { toast('Nessun farmaco in elenco'); return; }
   const now = new Date();
   sheet('Dose fuori programma',
     '<label for="e_fid">Farmaco</label><select id="e_fid">' +
-    S.farmaci.map(f => '<option value="' + f.id + '"' + (f.id === fid ? ' selected' : '') + '>' + esc(f.nome) + (f.dose ? ' - ' + esc(f.dose) : '') + '</option>').join('') +
+    FARMACI.map(f => '<option value="' + f.id + '"' + (f.id === fid ? ' selected' : '') + '>' + esc(f.nome) + (f.dose ? ' - ' + esc(f.dose) : '') + '</option>').join('') +
     '</select>' +
     '<div class="row"><div><label for="e_data">Giorno</label><input type="date" id="e_data" value="' + ymd(now) + '"></div>' +
     '<div><label for="e_ora">Ora</label><input type="time" id="e_ora" value="' + hhmm(now) + '"></div></div>' +
@@ -945,7 +929,7 @@ function testoRiepilogo() {
   if (S.cane.note) righe.push(S.cane.note);
   righe.push('');
   righe.push('IN CORSO:');
-  const att = S.farmaci.filter(f => f.attivo);
+  const att = FARMACI.filter(f => f.attivo !== false);
   if (!att.length) righe.push('- nessuna terapia attiva');
   att.forEach(f => righe.push('- ' + f.nome + (f.dose ? ', ' + f.dose : '') + (f.via ? ' (' + f.via + ')' : '') + ': ' + descrizioneSchema(f) +
     (f.fine ? ', fino al ' + parseYmd(f.fine).toLocaleDateString('it-IT') : '') + (f.note ? ' [' + f.note + ']' : '')));
@@ -1004,8 +988,8 @@ function importaBackup() {
     fr.onload = () => {
       try {
         const d = JSON.parse(fr.result);
-        if (!d || !Array.isArray(d.farmaci)) throw 0;
-        if (!confirm('Ripristinare il backup? I dati attuali vengono sostituiti.\n\nNel file: ' + d.farmaci.length + ' farmaci.')) return;
+        if (!d || typeof d !== 'object' || !d.log) throw 0;
+        if (!confirm('Ripristinare il backup? Lo storico attuale viene sostituito.\n\nNel file: ' + Object.keys(d.log || {}).length + ' dosi registrate.')) return;
         S = Object.assign(vuoto(), d);
         salva(); chiudiSheet(); aggiorna(); toast('Backup ripristinato');
       } catch (e) { toast('File non valido'); }
@@ -1058,8 +1042,6 @@ document.addEventListener('click', ev => {
       giorno = n; aggiorna(); return;
     }
     case 'impostazioni': sheetImpostazioni(); return;
-    case 'nuovo': sheetMed(null); return;
-    case 'edit': chiudiSheet(); sheetMed(id); return;
 
     /* dosi */
     case 'presa': {
@@ -1096,64 +1078,11 @@ document.addEventListener('click', ev => {
       const f = byId(id);
       if (!f) return;
       sheet(f.nome,
-        '<button class="menu-item" data-act="edit" data-id="' + id + '"><span class="mi">' + I.edit + '</span>Modifica</button>' +
         (f.tipo === 'prog' ? '<button class="menu-item" data-act="ics" data-id="' + id + '"><span class="mi">' + I.cal + '</span>Promemoria nel calendario</button>' : '') +
-        '<button class="menu-item" data-act="extra-sheet-f" data-fid="' + id + '"><span class="mi">' + I.piu + '</span>Registra una dose adesso</button>' +
-        '<button class="menu-item" data-act="sospendi" data-id="' + id + '"><span class="mi">' + (f.attivo ? I.pausa : I.play) + '</span>' + (f.attivo ? 'Sospendi' : 'Riprendi') + '</button>' +
-        '<button class="menu-item dng" data-act="elimina-med" data-id="' + id + '"><span class="mi">' + I.cest + '</span>Elimina</button>');
+        '<button class="menu-item" data-act="extra-sheet-f" data-fid="' + id + '"><span class="mi">' + I.piu + '</span>Registra una dose adesso</button>');
       return;
     }
     case 'extra-sheet-f': sheetExtra(fid); return;
-    case 'tipo': leggiDraft(); draft.tipo = el.dataset.t; rifaiMed(); return;
-    case 'add-ora': {
-      leggiDraft();
-      const u = draft.orari.length ? draft.orari[draft.orari.length - 1] : '08:00';
-      const h = (Number(u.split(':')[0]) + 8) % 24;
-      draft.orari.push(String(h).padStart(2, '0') + ':' + u.split(':')[1]);
-      rifaiMed(); return;
-    }
-    case 'del-ora': leggiDraft(); draft.orari.splice(Number(el.dataset.i), 1); rifaiMed(); return;
-    case 'genera': {
-      leggiDraft();
-      const ore = Math.min(24, Math.max(1, Number(document.getElementById('g_ore').value) || 8));
-      const da = document.getElementById('g_da').value || '08:00';
-      const p = da.split(':').map(Number);
-      const out = [];
-      for (let m = p[0] * 60 + p[1]; m < p[0] * 60 + p[1] + 1440; m += ore * 60) {
-        const mm = ((m % 1440) + 1440) % 1440;
-        const s = pad(Math.floor(mm / 60)) + ':' + pad(mm % 60);
-        if (out.indexOf(s) < 0) out.push(s);
-      }
-      draft.orari = out.sort();
-      rifaiMed(); return;
-    }
-    case 'durata': {
-      leggiDraft();
-      const n = Number(el.dataset.n);
-      if (!n) draft.fine = '';
-      else {
-        const d = parseYmd(draft.inizio || oggiYmd());
-        d.setDate(d.getDate() + n - 1);
-        draft.fine = ymd(d);
-      }
-      rifaiMed(); return;
-    }
-    case 'colore': leggiDraft(); draft.colore = Number(el.dataset.i); rifaiMed(); return;
-    case 'salva-med': salvaMed(); return;
-    case 'sospendi': {
-      const f = byId(id);
-      f.attivo = !f.attivo; salva(); chiudiSheet(); aggiorna();
-      toast(f.attivo ? 'Terapia ripresa' : 'Terapia sospesa');
-      return;
-    }
-    case 'elimina-med': {
-      const f = byId(id);
-      if (!f) return;
-      if (!confirm('Eliminare ' + f.nome + '?\n\nLo storico delle dose gia' + String.fromCharCode(39) + ' registrate resta, ma senza il nome del farmaco.')) return;
-      S.farmaci = S.farmaci.filter(x => x.id !== id);
-      salva(); chiudiSheet(); aggiorna(); toast('Farmaco eliminato');
-      return;
-    }
 
     /* impostazioni */
     case 'salva-imp': {
@@ -1176,15 +1105,13 @@ document.addEventListener('click', ev => {
     case 'importa': importaBackup(); return;
     case 'ics': esportaIcs(id); return;
     case 'azzera': {
-      if (!confirm('Cancellare farmaci e storico? Non si torna indietro.')) return;
+      if (!confirm('Cancellare tutto lo storico delle dosi? Non si torna indietro.')) return;
       if (!confirm('Sicuro? Salva prima un backup se ti serve.')) return;
       S = vuoto(); salva(); chiudiSheet(); aggiorna(); toast('Tutto cancellato');
       return;
     }
   }
 });
-
-document.getElementById('fab').addEventListener('click', () => sheetMed(null));
 
 /* =========================================================================
    Avvio
