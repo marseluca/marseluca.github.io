@@ -145,8 +145,9 @@ main{padding:14px 16px 20px;max-width:620px;margin:0 auto}
 .tab{flex:1;padding:9px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:3px;
   color:var(--muted);font-size:.68rem;font-weight:600;letter-spacing:.02em;position:relative}
 .tab.on{color:var(--acc)}
-.bdg{position:absolute;top:4px;left:50%;margin-left:4px;background:var(--late);color:#fff;border-radius:20px;
-  min-width:17px;height:17px;font-size:.63rem;display:flex;align-items:center;justify-content:center;padding:0 4px}
+.tab.late{color:var(--late)}
+.tab.late span{font-weight:700}
+.tab span{white-space:nowrap}
 
 /* ---------- SHEET ---------- */
 .scrim{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;
@@ -666,12 +667,14 @@ function renderHeader() {
   }
 }
 
+/* Il ritardo si legge qui, sulla barra in basso: la linguetta Oggi
+   diventa rossa e dice quante dosi mancano. */
 function renderTabs() {
   const n = inRitardoOggi().length;
-  const t = [['oggi', 'Oggi', I.oggi], ['farmaci', 'Farmaci', I.med], ['storico', 'Storico', I.stor]];
+  const t = [['oggi', n ? n + ' in ritardo' : 'Oggi', I.oggi], ['farmaci', 'Farmaci', I.med], ['storico', 'Storico', I.stor]];
   document.getElementById('tabs').innerHTML = t.map(x =>
-    '<button class="tab' + (vista === x[0] ? ' on' : '') + '" data-act="vista" data-v="' + x[0] + '">' +
-    x[2] + (x[0] === 'oggi' && n ? '<span class="bdg">' + n + '</span>' : '') + '<span>' + x[1] + '</span></button>'
+    '<button class="tab' + (vista === x[0] ? ' on' : '') + (x[0] === 'oggi' && n ? ' late' : '') +
+    '" data-act="vista" data-v="' + x[0] + '">' + x[2] + '<span>' + x[1] + '</span></button>'
   ).join('');
 }
 
@@ -700,36 +703,24 @@ function viewOggi() {
 
   let html = '';
 
-  /* --- riquadro in alto --- */
+  /* --- riquadro in alto: le prossime dosi. Il ritardo lo dice la
+         barra in basso, cosi' qui non c'e' un allarme fisso. --- */
   if (giorno === 0) {
-    const tardi = vere.filter(o => stato(o, now) === 'tardi');
-    if (tardi.length) {
-      const fasce = [];
-      tardi.forEach(o => { if (fasce.indexOf(SLOT[o.slot].oggi) < 0) fasce.push(SLOT[o.slot].oggi); });
-      html += '<div class="hero late"><div class="hero-k">In ritardo</div>' +
-        '<div class="hero-t">' + tardi.length + (tardi.length === 1 ? ' dose' : ' dosi') + ' da dare</div>' +
-        '<div class="hero-s">dovevano essere date ' + fasce.join(' e ') + '</div>' +
-        '<div class="hero-list">' + tardi.map(o =>
-          '<div class="hero-row"><div class="nm">' + esc(o.f.nome) + '<span>' + esc(o.f.dose || '') + '</span></div>' +
-          '<button class="big red" data-act="presa" data-key="' + o.key + '">Dato</button></div>').join('') +
+    const pr = prossime();
+    if (pr.length) {
+      const et = etichettaFascia(pr[0].date, pr[0].slot);
+      html += '<div class="hero"><div class="hero-k">Prossime dosi</div>' +
+        '<div class="hero-t">' + et.charAt(0).toUpperCase() + et.slice(1) + '</div>' +
+        '<div class="hero-s">' + pr.length + (pr.length === 1 ? ' farmaco' : ' farmaci') + '</div>' +
+        '<div class="hero-list">' + pr.map(o =>
+          '<div class="hero-row"><div class="nm">' + esc(o.f.nome) + (o.f.dose ? '<span>' + esc(o.f.dose) + '</span>' : '') + '</div>' +
+          (pr[0].date === oggiYmd() ? '<button class="big" data-act="presa" data-key="' + o.key + '">Dato</button>' : '') +
+          '</div>').join('') +
         '</div></div>';
-    } else {
-      const pr = prossime();
-      if (pr.length) {
-        const et = etichettaFascia(pr[0].date, pr[0].slot);
-        html += '<div class="hero"><div class="hero-k">Prossime dosi</div>' +
-          '<div class="hero-t">' + et.charAt(0).toUpperCase() + et.slice(1) + '</div>' +
-          '<div class="hero-s">' + pr.length + (pr.length === 1 ? ' farmaco' : ' farmaci') + '</div>' +
-          '<div class="hero-list">' + pr.map(o =>
-            '<div class="hero-row"><div class="nm">' + esc(o.f.nome) + (o.f.dose ? '<span>' + esc(o.f.dose) + '</span>' : '') + '</div>' +
-            (pr[0].date === oggiYmd() ? '<button class="big" data-act="presa" data-key="' + o.key + '">Dato</button>' : '') +
-            '</div>').join('') +
-          '</div></div>';
-      } else if (vere.length) {
-        html += '<div class="hero"><div class="hero-k">Tutto fatto</div>' +
-          '<div class="hero-t">Nessuna dose in sospeso</div>' +
-          '<div class="hero-s">Le ' + vere.length + ' dosi di oggi sono state date.</div></div>';
-      }
+    } else if (vere.length) {
+      html += '<div class="hero"><div class="hero-k">Tutto fatto</div>' +
+        '<div class="hero-t">Nessuna dose in sospeso</div>' +
+        '<div class="hero-s">Le ' + vere.length + ' dosi di oggi sono state date.</div></div>';
     }
   }
 
