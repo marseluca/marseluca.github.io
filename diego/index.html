@@ -169,6 +169,13 @@ textarea{min-height:68px;resize:vertical}
 .row{display:flex;gap:9px}
 .row>*{flex:1;min-width:0}
 .hint{font-size:.78rem;color:var(--muted);margin-top:7px;line-height:1.45}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:10px 14px;align-items:baseline;
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.dl .k{font-size:.72rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;
+  white-space:nowrap}
+.dl .v{font-size:.95rem;line-height:1.35}
+.dl .v.late{color:var(--late);font-weight:600}
+.dl .v.ok{color:var(--done);font-weight:600}
 .primary{width:100%;background:var(--acc);color:var(--accT);border-radius:13px;padding:14px;font-weight:700;
   font-size:1rem;margin-top:20px}
 .primary:active{filter:brightness(.92)}
@@ -260,7 +267,7 @@ const FARMACI = [
     id: 'brospet', nome: 'Brospet', dose: '2 compresse',
     tipo: 'prog', quando: ['mattina', 'sera'],
     inizio: '2026-11-24', giorni: 10,
-    note: 'Compresse non divisibili: 2 intere a dose. Iniziato la sera del 24.', colore: 0
+    note: 'Compresse non divisibili: 2 intere a dose.', colore: 0
   },
   {
     id: 'profluid', nome: 'Profluid Pet', dose: '3 ml di sciroppo',
@@ -339,7 +346,7 @@ const FARMACI = [
 
 /* ---------- stato (solo quello che si crea usando l'app) ---------- */
 function vuoto() {
-  return { v: 2, cane: { nome: 'Diego', note: '' }, avvii: {}, log: {}, extra: [], notifiche: false, backup: null };
+  return { v: 2, cane: { nome: 'Diego', note: '' }, avvii: {}, rinvii: {}, log: {}, extra: [], notifiche: false, backup: null };
 }
 let S = carica();
 function carica() {
@@ -350,6 +357,7 @@ function carica() {
       delete s.farmaci;                 // l'elenco vive nel codice, non nel telefono
       if (!s.log || typeof s.log !== 'object') s.log = {};
       if (!s.avvii || typeof s.avvii !== 'object') s.avvii = {};
+      if (!s.rinvii || typeof s.rinvii !== 'object') s.rinvii = {};
       if (!Array.isArray(s.extra)) s.extra = [];
       return s;
     }
@@ -453,14 +461,29 @@ function periodo(f) {
   else if (S.avvii[f.id]) inizio = S.avvii[f.id];
   if (!inizio) return null;
 
+  /* ogni giorno rimandato allunga di un giorno la coda della terapia */
+  const rin = rinvii(f).length;
   let fine = '';
   if (f.fine) fine = f.fine;
   else if (f.fineCon) { const p = periodo(byId(f.fineCon)); fine = p ? p.fine : ''; }
-  else if (f.volte && (f.ogniGiorni || 1) > 1) fine = addGiorni(inizio, (f.volte - 1) * f.ogniGiorni);
-  else if (f.giorni) fine = addGiorni(inizio, f.giorni - 1);
+  else if (f.volte && (f.ogniGiorni || 1) > 1) fine = addGiorni(inizio, (f.volte - 1) * f.ogniGiorni + rin);
+  else if (f.giorni) fine = addGiorni(inizio, f.giorni - 1 + rin);
 
   memoP[f.id] = { inizio: inizio, fine: fine };
   return memoP[f.id];
+}
+const rinvii = f => (S.rinvii && S.rinvii[f.id]) || [];
+/* quanti giorni di terapia sono stati consumati entro ds (saltando i rimandati) */
+function indiceGiorno(f, p, ds) {
+  const r = rinvii(f);
+  let saltati = 0;
+  for (const x of r) if (x < ds) saltati++;
+  return diffGiorni(ds, p.inizio) - saltati;
+}
+function ultimoIndice(f) {
+  if (f.volte && (f.ogniGiorni || 1) > 1) return (f.volte - 1) * f.ogniGiorni;
+  if (f.giorni) return f.giorni - 1;
+  return null;                                        // terapia senza fine
 }
 const iniziabile = f => !f.inizio && !f.segue && !f.conIl && !S.avvii[f.id];
 const inAttesa = f => (!!f.segue || !!f.conIl) && !periodo(f);
@@ -492,13 +515,19 @@ function occorrenze(ds) {
     const p = periodo(f);
     if (!p || ds < p.inizio) continue;
     if (p.fine && ds > p.fine) continue;
-    const og = Math.max(1, f.ogniGiorni || 1);
-    if (og > 1) {
-      const d = diffGiorni(ds, p.inizio);
-      if (((d % og) + og) % og !== 0) continue;
+
+    /* giorno rimandato: la dose non va data, ma resta visibile */
+    const rimandato = rinvii(f).indexOf(ds) >= 0;
+    if (!rimandato) {
+      const idx = indiceGiorno(f, p, ds);
+      if (idx < 0) continue;
+      const og = Math.max(1, f.ogniGiorni || 1);
+      if (og > 1 && ((idx % og) + og) % og !== 0) continue;
+      const ult = ultimoIndice(f);
+      if (ult !== null && idx > ult) continue;
     }
     for (const s of (f.quando || [])) {
-      out.push({ f: f, date: ds, slot: s, key: f.id + '|' + ds + '|' + s });
+      out.push({ f: f, date: ds, slot: s, rinviata: rimandato, key: f.id + '|' + ds + '|' + s });
     }
   }
   out.sort((a, b) => SLOT[a.slot].ord - SLOT[b.slot].ord ||
@@ -507,14 +536,16 @@ function occorrenze(ds) {
 }
 const scadenza = o => alleOre(o.date, SLOT[o.slot].limite).getTime();
 function stato(o, now) {
+  if (o.rinviata) return 'rinv';
   const l = S.log[o.key];
   if (l && l.skip) return 'salt';
   if (l) return 'fatta';
   return scadenza(o) < now ? 'tardi' : 'attesa';
 }
+const dosiVere = ds => occorrenze(ds).filter(o => !o.rinviata);
 function inRitardoOggi() {
   const now = Date.now();
-  return occorrenze(oggiYmd()).filter(o => stato(o, now) === 'tardi');
+  return dosiVere(oggiYmd()).filter(o => stato(o, now) === 'tardi');
 }
 /* il primo gruppo di dosi ancora da dare, fascia per fascia */
 function prossime() {
@@ -522,12 +553,34 @@ function prossime() {
   for (let i = 0; i < 90; i++) {
     const ds = ymdOff(i);
     for (const s of SLOTS) {
-      const g = occorrenze(ds).filter(o => o.slot === s && !S.log[o.key] && scadenza(o) >= now);
+      const g = dosiVere(ds).filter(o => o.slot === s && !S.log[o.key] && scadenza(o) >= now);
       if (g.length) return g;
     }
   }
   return [];
 }
+/* rimanda di un giorno tutta la terapia, da questo giorno in poi */
+function rimanda(fid, ds) {
+  const f = byId(fid);
+  if (!f) return;
+  if (!S.rinvii[fid]) S.rinvii[fid] = [];
+  if (S.rinvii[fid].indexOf(ds) < 0) S.rinvii[fid].push(ds);
+  S.rinvii[fid].sort();
+  salva(); aggiorna();
+  const p = periodo(f);
+  undoDati = { tipo: 'rinvio', fid: fid, ds: ds };
+  toast(f.nome + ': rimandata' + (p && p.fine ? ', ora finisce il ' + dataBreve(p.fine) : ''), 'Annulla', annulla);
+}
+function annullaRinvio(fid, ds) {
+  S.rinvii[fid] = rinvii(byId(fid)).filter(x => x !== ds);
+  salva(); aggiorna();
+  toast('Rinvio annullato');
+}
+const dosiRegistrate = fid => {
+  let n = 0;
+  for (const k in S.log) if (k.indexOf(fid + '|') === 0 && !S.log[k].skip) n++;
+  return n + S.extra.filter(e => e.fid === fid).length;
+};
 function ultimaAssunzione(fid) {
   let max = 0;
   for (const k in S.log) {
@@ -564,6 +617,7 @@ function annulla() {
   if (undoDati.tipo === 'log') delete S.log[undoDati.key];
   if (undoDati.tipo === 'extra') S.extra = S.extra.filter(e => e.id !== undoDati.id);
   if (undoDati.tipo === 'avvio') delete S.avvii[undoDati.id];
+  if (undoDati.tipo === 'rinvio') S.rinvii[undoDati.fid] = rinvii(byId(undoDati.fid)).filter(x => x !== undoDati.ds);
   undoDati = null; salva(); aggiorna(); chiudiToast();
 }
 function doseExtra(fid, at, nota, forza) {
@@ -589,12 +643,12 @@ function renderHeader() {
   const h = document.getElementById('hdr');
   if (vista === 'oggi') {
     const ds = ymdOff(giorno);
-    const occ = occorrenze(ds);
+    const occ = dosiVere(ds);
     const fatte = occ.filter(o => S.log[o.key] && !S.log[o.key].skip).length;
     h.innerHTML =
       '<div class="htop"><div style="flex:1;min-width:0">' +
       '<h1>' + esc(S.cane.nome || 'Diego') + '</h1>' +
-      '<div class="hsub">' + (occ.length ? fatte + ' di ' + occ.length + ' dosi date' : 'nessuna dose prevista') + '</div>' +
+      '<div class="hsub">' + (occ.length ? fatte + ' di ' + occ.length + (occ.length === 1 ? ' dose data' : ' dosi date') : 'nessuna dose prevista') + '</div>' +
       '</div><button class="icobtn" data-act="impostazioni" aria-label="Impostazioni">' + I.gear + '</button></div>' +
       '<div class="daynav">' +
       '<button class="arrow" data-act="gg" data-d="-1" aria-label="Giorno precedente">' + I.cl + '</button>' +
@@ -634,6 +688,7 @@ function viewOggi() {
   const ds = ymdOff(giorno);
   const now = Date.now();
   const occ = occorrenze(ds);
+  const vere = occ.filter(o => !o.rinviata);
   const bisogno = FARMACI.filter(f => f.attivo !== false && f.tipo === 'bisogno' && !iniziabile(f));
   const extraOggi = S.extra.filter(e => ymd(new Date(e.at)) === ds).sort((a, b) => a.at - b.at);
   const daIniz = daIniziare();
@@ -647,7 +702,7 @@ function viewOggi() {
 
   /* --- riquadro in alto --- */
   if (giorno === 0) {
-    const tardi = occ.filter(o => stato(o, now) === 'tardi');
+    const tardi = vere.filter(o => stato(o, now) === 'tardi');
     if (tardi.length) {
       const fasce = [];
       tardi.forEach(o => { if (fasce.indexOf(SLOT[o.slot].oggi) < 0) fasce.push(SLOT[o.slot].oggi); });
@@ -656,7 +711,7 @@ function viewOggi() {
         '<div class="hero-s">dovevano essere date ' + fasce.join(' e ') + '</div>' +
         '<div class="hero-list">' + tardi.map(o =>
           '<div class="hero-row"><div class="nm">' + esc(o.f.nome) + '<span>' + esc(o.f.dose || '') + '</span></div>' +
-          '<button class="big red" data-act="presa" data-key="' + o.key + '">Dato ora</button></div>').join('') +
+          '<button class="big red" data-act="presa" data-key="' + o.key + '">Dato</button></div>').join('') +
         '</div></div>';
     } else {
       const pr = prossime();
@@ -670,10 +725,10 @@ function viewOggi() {
             (pr[0].date === oggiYmd() ? '<button class="big" data-act="presa" data-key="' + o.key + '">Dato</button>' : '') +
             '</div>').join('') +
           '</div></div>';
-      } else if (occ.length) {
+      } else if (vere.length) {
         html += '<div class="hero"><div class="hero-k">Tutto fatto</div>' +
           '<div class="hero-t">Nessuna dose in sospeso</div>' +
-          '<div class="hero-s">Le ' + occ.length + ' dosi di oggi sono state date.</div></div>';
+          '<div class="hero-s">Le ' + vere.length + ' dosi di oggi sono state date.</div></div>';
       }
     }
   }
@@ -692,14 +747,12 @@ function viewOggi() {
 
   /* --- al bisogno --- */
   if (bisogno.length) {
-    html += '<div class="sect"><div class="sect-h">Al bisogno</div>' + bisogno.map(f => {
-      const u = ultimaAssunzione(f.id);
-      return '<div class="dose"><div class="dot" style="background:' + col(f) + '"></div>' +
-        '<div class="info"><div class="n">' + esc(f.nome) + '</div>' +
-        '<div class="d">' + (f.dose ? esc(f.dose) : 'al bisogno') + '</div>' +
-        '<div class="st ' + (u ? 'ok' : 'skip') + '">' + (u ? 'ultima volta ' + quantoFa(Date.now() - u) : 'mai dato') + '</div></div>' +
-        '<div class="act"><button class="take" data-act="extra-ora" data-fid="' + f.id + '">Dato</button></div></div>';
-    }).join('') + '</div>';
+    html += '<div class="sect"><div class="sect-h">Al bisogno</div>' + bisogno.map(f =>
+      '<div class="dose" data-act="dettaglio" data-fid="' + f.id + '">' +
+      '<div class="dot" style="background:' + col(f) + '"></div>' +
+      '<div class="info"><div class="n">' + esc(f.nome) + '</div></div>' +
+      '<div class="act"><button class="take" data-act="extra-ora" data-fid="' + f.id + '">Dato</button></div></div>'
+    ).join('') + '</div>';
   }
 
   /* --- fuori programma --- */
@@ -708,8 +761,7 @@ function viewOggi() {
       const f = byId(e.fid);
       return '<div class="dose is-done"><div class="dot" style="background:' + col(f) + '"></div>' +
         '<div class="info"><div class="n">' + esc(f ? f.nome : 'Farmaco non in elenco') + '</div>' +
-        '<div class="d">' + esc(e.nota || (f && f.dose) || '') + '</div>' +
-        '<div class="st ok">dato alle ' + hhmm(new Date(e.at)) + '</div></div>' +
+        '<div class="st ok">dato alle ' + hhmm(new Date(e.at)) + (e.nota ? ' - ' + esc(e.nota) : '') + '</div></div>' +
         '<button class="more" data-act="del-extra" data-id="' + e.id + '" aria-label="Elimina">' + I.cest + '</button></div>';
     }).join('') + '</div>';
   }
@@ -722,36 +774,33 @@ function viewOggi() {
   return html;
 }
 
+/* La scheda del giorno porta solo il nome: il resto sta nel dettaglio,
+   che si apre toccando la riga. */
 function cardDose(o, now, ds) {
   const st = stato(o, now);
-  const l = S.log[o.key];
   const futuro = diffGiorni(ds, oggiYmd()) > 0;
-  let righe = '', cls = '', azione = '';
+  let cls = '', azione = '';
 
   if (st === 'fatta') {
-    righe = '<div class="st ok">dato alle ' + hhmm(new Date(l.at)) + '</div>';
     cls = ' is-done';
     azione = '<div class="check">' + I.ok + '</div>';
   } else if (st === 'salt') {
-    righe = '<div class="st skip">saltata</div>';
     cls = ' is-done';
-    azione = '<div class="more">' + I.salta + '</div>';
+    azione = '<span class="pill">saltata</span>';
+  } else if (st === 'rinv') {
+    cls = ' is-done';
+    azione = '<span class="pill">rimandata</span>';
   } else if (st === 'tardi') {
-    righe = '<div class="st late">non ancora data</div>';
     cls = ' is-late';
     azione = '<button class="take red" data-act="presa" data-key="' + o.key + '">Dato</button>';
   } else {
-    righe = '<div class="st skip">da dare ' + (futuro ? SLOT[o.slot].quando : SLOT[o.slot].oggi) + '</div>';
     azione = futuro ? '' : '<button class="take" data-act="presa" data-key="' + o.key + '">Dato</button>';
   }
 
-  return '<div class="dose' + cls + '">' +
+  return '<div class="dose' + cls + '" data-act="dettaglio" data-key="' + o.key + '">' +
     '<div class="dot" style="background:' + col(o.f) + '"></div>' +
-    '<div class="info"><div class="n">' + esc(o.f.nome) + (o.f.via && o.f.via !== 'Bocca' ? ' <span class="tag">' + esc(o.f.via) + '</span>' : '') + '</div>' +
-    (o.f.dose ? '<div class="d">' + esc(o.f.dose) + '</div>' : '') +
-    (o.f.note ? '<div class="nota">' + esc(o.f.note) + '</div>' : '') + righe + '</div>' +
-    '<div class="act">' + azione +
-    '<button class="more" data-act="menu-dose" data-key="' + o.key + '" aria-label="Altro">' + I.dots + '</button></div></div>';
+    '<div class="info"><div class="n">' + esc(o.f.nome) + '</div></div>' +
+    '<div class="act">' + azione + '<span class="more">' + I.cr + '</span></div></div>';
 }
 
 /* ---------- FARMACI ---------- */
@@ -777,8 +826,7 @@ function cardMed(f) {
   const spenta = f.attivo === false || finita(f);
   let pills = '';
   if (f.via && f.via !== 'Bocca') pills += '<span class="pill">' + esc(f.via) + '</span>';
-  if (p && p.fine) pills += '<span class="pill">dal ' + dataBreve(p.inizio) + ' al ' + dataBreve(p.fine) + '</span>';
-  else if (p) pills += '<span class="pill">dal ' + dataBreve(p.inizio) + ', senza fine</span>';
+  if (p) pills += '<span class="pill">' + esc(testoRestano(f)) + '</span>';
   else if (f.giorni) pills += '<span class="pill">' + f.giorni + ' giorni</span>';
   else if (f.volte) pills += '<span class="pill">' + f.volte + ' dosi</span>';
   if (attesa) {
@@ -797,6 +845,17 @@ function cardMed(f) {
     (iniziabile(f) ? '<button class="take" style="margin-top:9px" data-act="inizia" data-id="' + f.id + '">Inizia oggi</button>' : '') +
     '</div>' +
     '<button class="more" data-act="menu-med" data-id="' + f.id + '" aria-label="Altro">' + I.dots + '</button></div>';
+}
+/* quanto manca alla fine, senza mai nominare il giorno di inizio */
+function testoRestano(f) {
+  const p = periodo(f);
+  if (!p) return f.giorni ? f.giorni + ' giorni' : (f.volte ? f.volte + ' dosi' : 'senza fine');
+  if (!p.fine) return 'in corso, senza una fine';
+  const g = diffGiorni(p.fine, oggiYmd());
+  if (g < 0) return 'finita il ' + dataBreve(p.fine);
+  if (p.inizio > oggiYmd()) return 'fino al ' + dataBreve(p.fine);
+  if (g === 0) return 'ultimo giorno, oggi';
+  return 'ancora ' + (g + 1) + ' giorni, fino al ' + dataBreve(p.fine);
 }
 function descrizioneSchema(f) {
   if (f.tipo === 'bisogno') return 'Al bisogno, quando serve';
@@ -865,23 +924,59 @@ function sheet(titolo, corpo) {
 function chiudiSheet() { document.getElementById('sheet-root').innerHTML = ''; }
 const sheetAperto = () => !!document.querySelector('.scrim');
 
-/* ---------- menu di una dose ---------- */
-function menuDose(key) {
-  const p = key.split('|');
-  const f = byId(p[0]);
-  const l = S.log[key];
-  const s = SLOT[p[2]] || SLOT.giorno;
-  let h = '<div class="hint" style="margin:0 0 6px">' + esc(f ? f.nome : '') + (f && f.dose ? ', ' + esc(f.dose) : '') +
-    ' - ' + etichettaGiorno(p[1]).toLowerCase() + ' ' + s.quando + '</div>';
-  if (!l) {
-    h += '<button class="menu-item" data-act="presa" data-key="' + key + '"><span class="mi">' + I.ok + '</span>Segna come dato adesso</button>';
-    h += '<button class="menu-item" data-act="orario-sheet" data-key="' + key + '"><span class="mi">' + I.tempo + '</span><span class="mtxt">Dato a un altro orario<span class="sub">se te ne ricordi dopo</span></span></button>';
-    h += '<button class="menu-item" data-act="salta" data-key="' + key + '"><span class="mi">' + I.salta + '</span>Salta questa dose</button>';
+/* ---------- dettaglio di un farmaco (si apre toccando la riga) ---------- */
+function sheetDettaglio(fid, key) {
+  const f = byId(fid || (key ? key.split('|')[0] : ''));
+  if (!f) return;
+  const ds = key ? key.split('|')[1] : oggiYmd();
+  const slot = key ? key.split('|')[2] : null;
+  const l = key ? S.log[key] : null;
+  const rimandata = rinvii(f).indexOf(ds) >= 0;
+  const riga = (k, v, c) => '<div class="k">' + k + '</div><div class="v' + (c || '') + '">' + v + '</div>';
+
+  let r = '';
+  if (f.dose) r += riga('Dose', esc(f.dose));
+  if (f.via && f.via !== 'Bocca') r += riga('Come', esc(f.via));
+  r += riga('Quando', esc(descrizioneSchema(f)));
+
+  if (key) {
+    const s = SLOT[slot] || SLOT.giorno;
+    let st = 'da dare', c = '';
+    if (rimandata) { st = 'rimandata al giorno dopo'; }
+    else if (l && l.skip) { st = 'saltata'; }
+    else if (l) { st = 'data alle ' + hhmm(new Date(l.at)); c = ' ok'; }
+    else if (alleOre(ds, s.limite).getTime() < Date.now()) { st = 'non ancora data'; c = ' late'; }
+    r += riga(etichettaGiorno(ds), s.nome + ' - ' + st, c);
   } else {
-    h += '<button class="menu-item" data-act="orario-sheet" data-key="' + key + '"><span class="mi">' + I.tempo + '</span>Correggi l' + String.fromCharCode(39) + 'orario</button>';
-    h += '<button class="menu-item" data-act="annulla-log" data-key="' + key + '"><span class="mi">' + I.undo + '</span>Annulla la registrazione</button>';
+    const u = ultimaAssunzione(f.id);
+    r += riga('Ultima volta', u ? quantoFa(Date.now() - u) + ', alle ' + hhmm(new Date(u)) : 'mai dato');
   }
-  sheet('Dose ' + s.di, h);
+
+  if (f.note) r += riga('Nota', esc(f.note));
+  r += riga('Durata', esc(testoRestano(f)));
+  const n = dosiRegistrate(f.id);
+  if (n) r += riga('Finora', n + (n === 1 ? ' dose segnata' : ' dosi segnate'));
+
+  let h = '<div class="dl">' + r + '</div>';
+
+  if (key && !rimandata && !l) {
+    h += '<button class="primary" data-act="presa" data-key="' + key + '">Dato adesso</button>';
+    h += '<button class="secondary" data-act="orario-sheet" data-key="' + key + '">Dato a un altro orario</button>';
+    h += '<button class="secondary" data-act="rimanda" data-key="' + key + '">Rimanda di un giorno</button>';
+    h += '<div class="hint">Rimandando, oggi niente ' + esc(f.nome) + ': la dose passa a domani e tutti i giorni che restano slittano in avanti di uno.</div>';
+    h += '<button class="secondary" data-act="salta" data-key="' + key + '">Salta questa dose</button>';
+    h += '<div class="hint">Saltandola invece la terapia non si allunga: quel giorno resta perso.</div>';
+  } else if (key && rimandata) {
+    h += '<div class="hint" style="margin-top:14px">Questa giornata e' + String.fromCharCode(39) + ' stata rimandata: le dosi riprendono domani e la fine si e' + String.fromCharCode(39) + ' spostata in avanti.</div>';
+    h += '<button class="secondary" data-act="annulla-rimanda" data-key="' + key + '">Annulla il rinvio</button>';
+  } else if (key && l) {
+    h += '<button class="secondary" data-act="orario-sheet" data-key="' + key + '">Correggi l' + String.fromCharCode(39) + 'orario</button>';
+    h += '<button class="secondary" data-act="annulla-log" data-key="' + key + '">Annulla la registrazione</button>';
+  } else {
+    h += '<button class="primary" data-act="extra-ora" data-fid="' + f.id + '">Dato adesso</button>';
+    h += '<button class="secondary" data-act="extra-sheet-f" data-fid="' + f.id + '">Dato a un altro orario</button>';
+  }
+  sheet(f.nome, h);
 }
 
 function sheetOrario(key) {
@@ -1062,7 +1157,7 @@ function testoRiepilogo() {
     const p = periodo(f);
     righe.push('- ' + f.nome + (f.dose ? ', ' + f.dose : '') + (f.via && f.via !== 'Bocca' ? ' (' + f.via + ')' : '') +
       ': ' + descrizioneSchema(f).toLowerCase() +
-      (p ? ', dal ' + parseYmd(p.inizio).toLocaleDateString('it-IT') + (p.fine ? ' al ' + parseYmd(p.fine).toLocaleDateString('it-IT') : '') : '') +
+      (p && p.fine ? ', fino al ' + parseYmd(p.fine).toLocaleDateString('it-IT') : '') +
       (f.note ? ' [' + f.note + ']' : ''));
   });
   const nuove = daIniziare();
@@ -1191,7 +1286,15 @@ document.addEventListener('click', ev => {
     }
     case 'salta': chiudiSheet(); salta(key); return;
     case 'annulla-log': chiudiSheet(); annullaLog(key); return;
-    case 'menu-dose': menuDose(key); return;
+    case 'dettaglio': sheetDettaglio(el.dataset.fid || null, key || null); return;
+    case 'rimanda': {
+      const p = key.split('|');
+      chiudiSheet(); rimanda(p[0], p[1]); return;
+    }
+    case 'annulla-rimanda': {
+      const p = key.split('|');
+      chiudiSheet(); annullaRinvio(p[0], p[1]); return;
+    }
     case 'orario-sheet': sheetOrario(key); return;
     case 'salva-orario': {
       const d = document.getElementById('o_data').value, o = document.getElementById('o_ora').value;
