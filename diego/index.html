@@ -454,9 +454,9 @@ function periodo(f) {
   memoP[f.id] = null;                                  // taglia eventuali anelli
   let inizio = null;
   if (f.inizio) inizio = f.inizio;
+  else if (S.avvii[f.id]) inizio = S.avvii[f.id];     // un avvio a mano vince sempre
   else if (f.segue) { const p = periodo(byId(f.segue)); if (p && p.fine) inizio = addGiorni(p.fine, 1 + (f.pausa || 0)); }
   else if (f.conIl) { const p = periodo(byId(f.conIl)); if (p) inizio = p.inizio; }
-  else if (S.avvii[f.id]) inizio = S.avvii[f.id];
   if (!inizio) return null;
 
   /* ogni giorno rimandato allunga di un giorno la coda della terapia */
@@ -483,7 +483,11 @@ function ultimoIndice(f) {
   if (f.giorni) return f.giorni - 1;
   return null;                                        // terapia senza fine
 }
-const iniziabile = f => !f.inizio && !f.segue && !f.conIl && !S.avvii[f.id];
+/* Si puo' far partire a mano una terapia che non e' gia' partita: quelle
+   legate a un'altra (conIl) finche' l'altra non e' partita, quelle che
+   vengono in coda a un'altra (segue) mai, perche' tocca al loro turno. */
+const iniziabile = f => !f.inizio && !f.segue && !S.avvii[f.id] &&
+  (!f.conIl || !periodo(byId(f.conIl)));
 /* risalendo segue/conIl si arriva alla terapia che fa partire tutte le altre */
 function radiceAvvio(f) {
   let cur = f, n = 0;
@@ -843,7 +847,10 @@ function testoRestano(f) {
     if (f.fineCon) { const a = byId(f.fineCon); return 'quanto dura ' + (a ? a.nome : 'la terapia collegata'); }
     return 'senza fine';
   }
-  if (!p.fine) return 'in corso, senza una fine';
+  if (!p.fine) {
+    if (f.fineCon) { const a = byId(f.fineCon); return 'in corso, finira' + String.fromCharCode(39) + ' con ' + (a ? a.nome : 'la terapia collegata'); }
+    return 'in corso, senza una fine';
+  }
   const g = diffGiorni(p.fine, oggiYmd());
   if (g < 0) return 'finita il ' + dataBreve(p.fine);
   if (p.inizio > oggiYmd()) return 'fino al ' + dataBreve(p.fine);
@@ -997,6 +1004,11 @@ function sheetDettaglio(fid, key) {
     if (iniziabile(f)) {
       h += '<button class="primary" data-act="inizia" data-id="' + f.id + '">Inizia oggi</button>';
       h += '<button class="secondary" data-act="avvio-sheet" data-id="' + f.id + '">Iniziata un altro giorno</button>';
+      if (f.conIl) {
+        const a = byId(f.conIl);
+        h += '<div class="hint">Puoi anche non fare niente: parte da sola quando fai partire ' +
+          esc(a ? a.nome : 'la terapia collegata') + '.</div>';
+      }
     } else if (S.avvii[capo.id]) {
       h += '<button class="secondary" data-act="avvio-sheet" data-id="' + capo.id + '">Correggi il giorno di inizio</button>';
       h += '<button class="secondary" data-act="annulla-avvio" data-id="' + capo.id + '">' +
