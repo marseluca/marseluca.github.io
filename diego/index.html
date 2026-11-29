@@ -323,6 +323,11 @@ const FARMACI = [
     giorni: 10,
     note: '', colore: 2
   },
+  {
+    id: 'direne', nome: 'Direne', dose: '3 compresse',
+    tipo: 'prog', quando: ['giorno'],
+    note: 'Terapia continua, senza una data di fine.', colore: 3
+  },
 
   /* --- inalatori: prima il Ventolin, 5 minuti dopo il Fluspiral --------- */
   {
@@ -479,6 +484,12 @@ function ultimoIndice(f) {
   return null;                                        // terapia senza fine
 }
 const iniziabile = f => !f.inizio && !f.segue && !f.conIl && !S.avvii[f.id];
+/* risalendo segue/conIl si arriva alla terapia che fa partire tutte le altre */
+function radiceAvvio(f) {
+  let cur = f, n = 0;
+  while (cur && (cur.segue || cur.conIl) && n++ < 12) cur = byId(cur.segue || cur.conIl);
+  return cur && cur !== f ? cur : null;
+}
 const inAttesa = f => (!!f.segue || !!f.conIl) && !periodo(f);
 const finita = f => { const p = periodo(f); return !!(p && p.fine && p.fine < oggiYmd()); };
 function inCorso(f) {
@@ -981,12 +992,24 @@ function sheetDettaglio(fid, key) {
     h += '<button class="secondary" data-act="extra-sheet-f" data-fid="' + f.id + '">Dato a un altro orario</button>';
   } else {
     /* dettaglio aperto dalla scheda Farmaci: qui si governa la terapia */
+    const capo = fasi[0];
+    const dosiGruppo = fasi.reduce((t, x) => t + dosiRegistrate(x.id), 0);
     if (iniziabile(f)) {
       h += '<button class="primary" data-act="inizia" data-id="' + f.id + '">Inizia oggi</button>';
       h += '<button class="secondary" data-act="avvio-sheet" data-id="' + f.id + '">Iniziata un altro giorno</button>';
-    } else if (S.avvii[f.id]) {
-      h += '<button class="secondary" data-act="avvio-sheet" data-id="' + f.id + '">Correggi il giorno di inizio</button>';
-      h += '<button class="secondary" data-act="annulla-avvio" data-id="' + f.id + '">Non ancora iniziata</button>';
+    } else if (S.avvii[capo.id]) {
+      h += '<button class="secondary" data-act="avvio-sheet" data-id="' + capo.id + '">Correggi il giorno di inizio</button>';
+      h += '<button class="secondary" data-act="annulla-avvio" data-id="' + capo.id + '">' +
+        (dosiGruppo ? 'Non ancora iniziata' : 'Annulla l' + String.fromCharCode(39) + 'avvio') + '</button>';
+      h += '<div class="hint">' + (dosiGruppo
+        ? 'Torna fra le terapie da iniziare. ' + (dosiGruppo === 1
+          ? 'La dose gia' + String.fromCharCode(39) + ' segnata resta nello storico.'
+          : 'Le ' + dosiGruppo + ' dosi gia' + String.fromCharCode(39) + ' segnate restano nello storico.')
+        : 'Nessuna dose segnata: torna fra le terapie da iniziare senza lasciare traccia.') + '</div>';
+    } else if (radiceAvvio(f) && S.avvii[radiceAvvio(f).id]) {
+      const r0 = radiceAvvio(f);
+      h += '<div class="hint" style="margin-top:14px">Questa terapia e' + String.fromCharCode(39) + ' agganciata a ' + esc(r0.nome) +
+        ': per annullarne l' + String.fromCharCode(39) + 'avvio apri ' + esc(r0.nome) + ' nell' + String.fromCharCode(39) + 'elenco.</div>';
     }
     if (periodo(f)) {
       h += '<button class="secondary" data-act="ics" data-id="' + f.id + '">Promemoria nel calendario</button>';
