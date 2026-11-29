@@ -329,6 +329,15 @@ const FARMACI = [
     note: 'Terapia continua, senza una data di fine.', colore: 3
   },
 
+  /* --- non e' un farmaco, ma va tenuto d'occhio come se lo fosse ------- */
+  {
+    id: 'pipi', nome: 'Pipì', dose: '',
+    tipo: 'prog', quando: ['mattina', 'mattina', 'sera', 'sera'], ordine: 90,
+    inizio: '2026-11-29',
+    azione: 'Fatta', unita: ['volta', 'volte'],
+    note: 'Quattro volte al giorno: due la mattina e due la sera.', colore: 1
+  },
+
   /* --- inalatori: prima il Ventolin, 5 minuti dopo il Fluspiral --------- */
   {
     id: 'ventolin', nome: 'Ventolin', dose: '2 spruzzi', via: 'Spray',
@@ -421,6 +430,9 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const byId = id => FARMACI.find(f => f.id === id);
 const nuovoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const col = f => PAL[(f && f.colore) || 0] || PAL[0];
+/* parola sul pulsante: i farmaci si danno, la pipi' si fa */
+const verbo = f => (f && f.azione) || 'Dato';
+const unita = (f, n) => (f && f.unita) ? (n === 1 ? f.unita[0] : f.unita[1]) : (n === 1 ? 'dose' : 'dosi');
 
 const I = {
   gear: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9c.14.5.55.89 1.06 1H21a2 2 0 1 1 0 4h-.09c-.51.11-.92.5-1.06 1z"/></svg>',
@@ -553,8 +565,17 @@ function occorrenze(ds) {
       const ult = ultimoIndice(f);
       if (ult !== null && idx > ult) continue;
     }
+    /* una fascia puo' contenere piu' volte lo stesso farmaco: la chiave
+       della prima resta senza indice, per non perdere lo storico */
+    const quante = {};
+    (f.quando || []).forEach(s => { quante[s] = (quante[s] || 0) + 1; });
+    const visti = {};
     for (const s of (f.quando || [])) {
-      out.push({ f: f, date: ds, slot: s, rinviata: rimandato, key: f.id + '|' + ds + '|' + s });
+      const i = (visti[s] = (visti[s] || 0) + 1) - 1;
+      out.push({
+        f: f, date: ds, slot: s, n: i, tot: quante[s], rinviata: rimandato,
+        key: f.id + '|' + ds + '|' + s + (i ? '|' + i : '')
+      });
     }
   }
   out.sort((a, b) => SLOT[a.slot].ord - SLOT[b.slot].ord ||
@@ -752,7 +773,7 @@ function viewOggi() {
       '<div class="dose" data-act="dettaglio" data-fid="' + f.id + '">' +
       '<div class="dot" style="background:' + col(f) + '"></div>' +
       '<div class="info"><div class="n">' + esc(f.nome) + '</div></div>' +
-      '<div class="act"><button class="take" data-act="extra-ora" data-fid="' + f.id + '">Dato</button></div></div>'
+      '<div class="act"><button class="take" data-act="extra-ora" data-fid="' + f.id + '">' + esc(verbo(f)) + '</button></div></div>'
     ).join('') + '</div>';
   }
 
@@ -793,14 +814,15 @@ function cardDose(o, now, ds) {
     azione = '<span class="pill">rimandata</span>';
   } else if (st === 'tardi') {
     cls = ' is-late';
-    azione = '<button class="take red" data-act="presa" data-key="' + o.key + '">Dato</button>';
+    azione = '<button class="take red" data-act="presa" data-key="' + o.key + '">' + esc(verbo(o.f)) + '</button>';
   } else {
-    azione = futuro ? '' : '<button class="take" data-act="presa" data-key="' + o.key + '">Dato</button>';
+    azione = futuro ? '' : '<button class="take" data-act="presa" data-key="' + o.key + '">' + esc(verbo(o.f)) + '</button>';
   }
 
   return '<div class="dose' + cls + '" data-act="dettaglio" data-key="' + o.key + '">' +
     '<div class="dot" style="background:' + col(o.f) + '"></div>' +
-    '<div class="info"><div class="n">' + esc(o.f.nome) + '</div></div>' +
+    '<div class="info"><div class="n">' + esc(o.f.nome) +
+    (o.tot > 1 ? ' <span class="tag">' + (o.n + 1) + 'ª</span>' : '') + '</div></div>' +
     '<div class="act">' + azione + '<span class="more">' + I.cr + '</span></div></div>';
 }
 
@@ -859,9 +881,12 @@ function testoRestano(f) {
 }
 function descrizioneSchema(f) {
   if (f.tipo === 'bisogno') return 'Al bisogno, quando serve';
-  const q = (f.quando || []).map(s => SLOT[s] ? SLOT[s].quando : s);
-  let quando = q.length === 2 ? q[0] + ' e ' + q[1] : (q[0] || '');
+  const c = {};
+  (f.quando || []).forEach(s => { c[s] = (c[s] || 0) + 1; });
+  const parti = SLOTS.filter(s => c[s]).map(s => c[s] > 1 ? c[s] + ' volte ' + SLOT[s].quando : SLOT[s].quando);
+  let quando = parti.length === 2 ? parti[0] + ' e ' + parti[1] : parti.join(', ');
   if (quando === 'la mattina e la sera') quando = 'mattina e sera';
+  quando = quando.replace(' e 2 volte la sera', ' e 2 la sera').replace(' e 3 volte la sera', ' e 3 la sera');
   const og = Math.max(1, f.ogniGiorni || 1);
   const cad = og === 1 ? 'tutti i giorni' : og === 2 ? 'a giorni alterni' : og === 7 ? 'una volta a settimana' : 'ogni ' + og + ' giorni';
   return (quando ? quando.charAt(0).toUpperCase() + quando.slice(1) + ', ' : '') + cad;
@@ -941,11 +966,12 @@ function sheetDettaglio(fid, key) {
 
   if (key) {
     const s = SLOT[slot] || SLOT.giorno;
-    let st = 'da dare', c = '';
+    const fw = f.azione ? f.azione.toLowerCase() : 'data';
+    let st = f.azione ? 'da fare' : 'da dare', c = '';
     if (rimandata) { st = 'rimandata al giorno dopo'; }
     else if (l && l.skip) { st = 'saltata'; }
-    else if (l) { st = 'data alle ' + hhmm(new Date(l.at)); c = ' ok'; }
-    else if (alleOre(ds, s.limite).getTime() < Date.now()) { st = 'non ancora data'; c = ' late'; }
+    else if (l) { st = fw + ' alle ' + hhmm(new Date(l.at)); c = ' ok'; }
+    else if (alleOre(ds, s.limite).getTime() < Date.now()) { st = 'non ancora ' + fw; c = ' late'; }
     r += riga(etichettaGiorno(ds), s.nome + ' - ' + st, c);
   } else {
     const u = ultimaAssunzione(f.id);
@@ -977,17 +1003,15 @@ function sheetDettaglio(fid, key) {
   }
 
   const n = fasi.reduce((t, x) => t + dosiRegistrate(x.id), 0);
-  if (n) r += riga('Finora', n + (n === 1 ? ' dose segnata' : ' dosi segnate'));
+  if (n) r += riga('Finora', n + ' ' + unita(f, n) + (n === 1 ? ' segnata' : ' segnate'));
 
   let h = '<div class="dl">' + r + '</div>';
 
   if (key && !rimandata && !l) {
-    h += '<button class="primary" data-act="presa" data-key="' + key + '">Dato adesso</button>';
-    h += '<button class="secondary" data-act="orario-sheet" data-key="' + key + '">Dato a un altro orario</button>';
-    h += '<button class="secondary" data-act="rimanda" data-key="' + key + '">Rimanda di un giorno</button>';
-    h += '<div class="hint">Rimandando, oggi niente ' + esc(f.nome) + ': la dose passa a domani e tutti i giorni che restano slittano in avanti di uno.</div>';
-    h += '<button class="secondary" data-act="salta" data-key="' + key + '">Salta questa dose</button>';
-    h += '<div class="hint">Saltandola invece la terapia non si allunga: quel giorno resta perso.</div>';
+    h += '<button class="primary" data-act="presa" data-key="' + key + '">' + esc(verbo(f)) + ' adesso</button>';
+    h += '<button class="secondary" data-act="orario-sheet" data-key="' + key + '">' + esc(verbo(f)) + ' a un altro orario</button>';
+    h += '<button class="secondary" data-act="salta" data-key="' + key + '">Salta questa volta</button>';
+    h += '<div class="hint">Resta segnata come saltata nello storico, e la terapia non si allunga.</div>';
   } else if (key && rimandata) {
     h += '<div class="hint" style="margin-top:14px">Questa giornata e' + String.fromCharCode(39) + ' stata rimandata: le dosi riprendono domani e la fine si e' + String.fromCharCode(39) + ' spostata in avanti.</div>';
     h += '<button class="secondary" data-act="annulla-rimanda" data-key="' + key + '">Annulla il rinvio</button>';
@@ -995,8 +1019,8 @@ function sheetDettaglio(fid, key) {
     h += '<button class="secondary" data-act="orario-sheet" data-key="' + key + '">Correggi l' + String.fromCharCode(39) + 'orario</button>';
     h += '<button class="secondary" data-act="annulla-log" data-key="' + key + '">Annulla la registrazione</button>';
   } else if (f.tipo === 'bisogno') {
-    h += '<button class="primary" data-act="extra-ora" data-fid="' + f.id + '">Dato adesso</button>';
-    h += '<button class="secondary" data-act="extra-sheet-f" data-fid="' + f.id + '">Dato a un altro orario</button>';
+    h += '<button class="primary" data-act="extra-ora" data-fid="' + f.id + '">' + esc(verbo(f)) + ' adesso</button>';
+    h += '<button class="secondary" data-act="extra-sheet-f" data-fid="' + f.id + '">' + esc(verbo(f)) + ' a un altro orario</button>';
   } else {
     /* dettaglio aperto dalla scheda Farmaci: qui si governa la terapia */
     const capo = fasi[0];
@@ -1027,7 +1051,7 @@ function sheetDettaglio(fid, key) {
       h += '<button class="secondary" data-act="ics" data-id="' + f.id + '">Promemoria nel calendario</button>';
       h += '<div class="hint">Il calendario un orario lo pretende: mette la mattina alle 9, la giornata alle 12 e la sera alle 20.</div>';
     }
-    h += '<button class="secondary" data-act="extra-sheet-f" data-fid="' + f.id + '">Registra una dose adesso</button>';
+    h += '<button class="secondary" data-act="extra-sheet-f" data-fid="' + f.id + '">Registra una ' + unita(f, 1) + ' adesso</button>';
   }
   sheet(f.nome, h);
 }
