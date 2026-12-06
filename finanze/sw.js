@@ -1,10 +1,12 @@
 /* Service worker di Finanze personali: tiene in cache il guscio dell'app. */
-const CACHE = "finanze-v9";
+const CACHE = "finanze-v10";
 const ASSETS = [
   "./index.html",
   "./finanze.webmanifest",
+  "./icone/icon.svg",
   "./icone/icon-192.png",
   "./icone/icon-512.png",
+  "./icone/icon-maskable-512.png",
   "./icone/apple-touch-icon.png"
 ];
 
