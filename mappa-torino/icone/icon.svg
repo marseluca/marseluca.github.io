@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Mappa di Torino">
+  <!-- La sagoma del comune tenue dietro, il segnaposto in evidenza -->
+  <rect width="512" height="512" rx="113" fill="#21409a"/>
+  <g transform="translate(256 256) scale(1) translate(-256 -256)">
+    <path d="M41,361 61,352 113,385 127,366 128,339 144,311 106,303 112,282 97,270 132,198 116,158 137,154 140,137 207,141 205,108 213,94 206,71 222,71 231,55 267,59 306,83 329,79 339,63 364,66 350,95 390,107 391,137 425,172 422,189 406,202 408,214 421,231 461,237 471,249 432,312 359,394 330,407 327,417 277,417 261,441 221,441 211,469 82,453 67,441 72,430 91,431 100,406 41,361z" fill="#fff" fill-opacity=".26"/>
+    <path d="M256 392C200 328 168 284 168 234a88 88 0 0 1 176 0c0 50-32 94-88 158z" fill="#21409a" stroke="#fff" stroke-width="34" stroke-linejoin="round"/>
+    <circle cx="256" cy="234" r="27" fill="#ffc83d"/>
+  </g>
+</svg>
