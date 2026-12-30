@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mappa di Napoli</title>
+<meta name="description" content="Mappa interattiva del solo comune di Napoli, ritagliata sul confine comunale: vie, edifici, numeri civici, parchi, negozi, linee della metropolitana, funicolari, Cumana, Circumflegrea e Circumvesuviana con le stazioni. Si cerca una via, un civico o un luogo, si tocca la mappa per avere l'indirizzo e un pulsante mostra la propria posizione in tempo reale solo dentro il comune. Aspetto: città color tufo su fondo azzurro. Simile a una app di mappe stradali.">
+<meta name="theme-color" content="#0e74b8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#06202f" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icone/icon-192.png">
+<link rel="apple-touch-icon" href="icone/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Napoli">
+<link rel="stylesheet" href="lib/maplibre-gl.css">
+<style>
+/* Tufo e rosso pompeiano per gli edifici, azzurro per tutto ciò che è fuori dal comune */
+:root{color-scheme:light dark;--fuori:light-dark(#0e74b8,#06202f);--terra:light-dark(#f8f3ea,#1c2733);--carta:light-dark(#fff,#12293a);--ink:light-dark(#0f2a3d,#ebf4fa);--soft:light-dark(#4d6678,#a3bccb);--riga:light-dark(#dbe6ee,#28455a);--blu:light-dark(#0b629e,#7cc6f7);--su-blu:light-dark(#fff,#06202f);--ombra:0 2px 10px rgb(4 26 40/.3)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--fuori);color:var(--ink);font:16px/1.4 "Barlow Semi Condensed",system-ui,sans-serif;overflow:hidden}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:3px solid #ffc83d;outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#avvio{position:fixed;inset:0;z-index:5;background:var(--fuori);display:grid;place-content:center;justify-items:center;gap:18px;color:#fff;text-align:center;padding:24px;transition:opacity .45s}
+#avvio svg{width:min(62vw,300px);height:auto;fill:var(--terra)}
+#avvio p{margin:0;font-size:18px}
+#avvio progress{appearance:none;width:200px;height:6px;border:0;border-radius:3px;overflow:hidden;background:rgb(255 255 255/.25)}
+#avvio progress::-webkit-progress-bar{background:rgb(255 255 255/.25)}
+#avvio progress::-webkit-progress-value{background:#ffc83d}
+#avvio progress::-moz-progress-bar{background:#ffc83d}
+#avvio button{min-height:44px;padding:0 20px;border-radius:22px;background:#ffc83d;color:#0f2a3d;font-weight:600}
+#avvio.via{opacity:0;pointer-events:none}
+#mappa{position:fixed;inset:0;background:var(--fuori)}
+</style>
+<div id="avvio">
+  <svg viewBox="-330 -245 660 489" aria-hidden="true"><path d="M-329,-11 -320,-6 -313,-6 -316,-15 -312,-21 -313,-33 -310,-38 -308,-37 -303,-48 -305,-52 -292,-56 -291,-54 -284,-58 -281,-54 -280,-56 -268,-50 -260,-55 -257,-51 -249,-60 -236,-64 -227,-74 -197,-81 -182,-77 -178,-73 -179,-70 -172,-65 -162,-66 -172,-98 -158,-101 -149,-113 -121,-124 -123,-128 -120,-131 -121,-137 -114,-143 -121,-160 -116,-170 -100,-177 -58,-179 -53,-194 -51,-219 -36,-217 -29,-211 -27,-202 -16,-201 -16,-237 -8,-228 -6,-233 3,-233 7,-238 11,-239 10,-244 15,-245 15,-238 25,-239 27,-237 22,-235 21,-225 18,-225 17,-223 22,-222 24,-214 26,-214 26,-220 37,-219 35,-204 52,-204 65,-186 78,-189 79,-174 74,-167 81,-156 81,-147 95,-146 96,-144 99,-146 105,-143 123,-173 130,-167 134,-176 139,-178 151,-156 176,-142 174,-133 185,-128 193,-118 197,-118 197,-111 202,-107 191,-99 189,-84 207,-94 223,-109 225,-106 224,-101 231,-102 234,-107 241,-96 247,-104 269,-79 280,-81 290,-67 296,-67 318,-40 330,-14 310,-7 317,4 316,8 319,15 310,20 317,24 289,33 296,49 259,66 262,72 255,75 258,82 242,87 247,102 240,107 229,103 216,103 224,113 239,122 230,131 224,119 219,118 218,116 220,115 215,111 211,113 214,116 210,115 210,110 208,110 203,106 203,103 196,99 196,97 186,88 180,90 180,87 169,79 175,85 172,88 169,85 165,89 169,93 167,95 150,79 156,70 147,64 142,74 142,71 138,71 143,62 141,58 131,55 128,66 123,63 125,53 119,50 117,60 114,58 116,48 109,45 104,57 96,55 99,55 104,42 92,37 90,37 89,52 92,55 83,62 80,58 86,52 87,43 80,42 80,53 78,56 69,56 79,54 77,37 70,37 70,42 70,37 64,37 65,46 62,47 57,40 51,46 57,53 47,49 42,57 56,63 55,67 38,63 34,69 27,70 30,73 35,69 35,73 45,76 88,82 88,85 96,90 99,94 82,83 37,75 32,77 29,74 27,77 30,81 38,79 28,82 22,96 15,97 14,99 18,100 18,104 20,106 21,98 25,97 22,99 21,109 13,101 15,95 6,95 1,89 -30,86 -51,92 -61,99 -57,104 -61,100 -63,102 -60,106 -64,102 -67,108 -64,113 -50,107 -65,115 -71,124 -73,122 -76,125 -69,125 -75,127 -77,124 -84,129 -86,132 -83,134 -88,140 -91,139 -93,148 -95,147 -96,154 -98,154 -100,160 -105,163 -104,165 -108,168 -106,170 -107,175 -111,176 -109,180 -112,184 -107,191 -110,193 -108,197 -107,194 -109,200 -107,204 -106,200 -105,208 -112,212 -113,215 -121,217 -126,223 -130,223 -131,220 -139,230 -143,230 -143,226 -153,233 -150,234 -160,238 -162,236 -165,241 -162,241 -170,245 -172,238 -176,235 -178,226 -181,227 -182,233 -185,236 -183,228 -191,230 -191,224 -199,225 -201,219 -205,216 -216,222 -213,217 -210,216 -208,209 -210,189 -213,186 -230,194 -220,188 -231,163 -236,159 -237,161 -238,161 -236,159 -240,156 -240,153 -250,146 -249,129 -253,121 -252,116 -257,101 -253,100 -257,87 -259,88 -268,63 -257,60 -248,52 -243,38 -245,30 -265,7 -289,7 -313,18 -325,2 -330,-8 -329,-11z"/></svg>
+  <p id="avvio-testo" role="status">Apro la mappa di Napoli</p>
+  <progress id="avvio-barra" max="100" value="5" aria-label="Caricamento"></progress>
+  <button id="avvio-riprova" type="button" hidden>Riprova</button>
+</div>
+<div id="mappa" role="application" aria-label="Mappa del comune di Napoli"></div>
+
+<style>
+#cerca{position:fixed;z-index:3;top:12px;left:12px;right:12px;max-width:440px;background:var(--carta);border-radius:16px;box-shadow:var(--ombra);overflow:hidden}
+#cerca>div{display:flex;align-items:center;padding-left:14px;gap:10px}
+#cerca svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--soft);stroke-width:2.2;stroke-linecap:round}
+#q{flex:1;height:50px;border:0;background:none;font-size:17px;outline:0;appearance:none}
+#q::placeholder{color:var(--soft);opacity:1}
+#q::-webkit-search-cancel-button{display:none}
+#cerca:focus-within{box-shadow:var(--ombra),0 0 0 2px var(--blu)}
+#pulisci,#verso{width:50px;height:50px;display:grid;place-items:center}#verso svg{stroke:var(--blu);stroke-width:2.4;width:24px;height:24px}
+#esiti,#esiti-t{list-style:none;margin:0;padding:0 0 6px;max-height:min(56vh,430px);overflow-y:auto;border-top:1px solid var(--riga);overscroll-behavior:contain}
+#esiti button,#esiti-t button{display:grid;grid-template-columns:30px 1fr;column-gap:10px;align-items:center;width:100%;min-height:54px;padding:7px 14px;text-align:start}
+#esiti button:hover,#esiti button:focus-visible,#esiti-t button:hover,#esiti-t button:focus-visible{background:color-mix(in srgb,var(--blu) 10%,transparent);outline-offset:-3px}
+#esiti img,#esiti-t img{width:26px;height:26px;grid-row:span 2}#esiti small:empty,#esiti-t small:empty{display:none}#esiti button:has(small:empty) img,#esiti-t button:has(small:empty) img{grid-row:span 1}
+#esiti b,#esiti-t b{font-weight:600;font-size:17px;line-height:1.2}
+#esiti small,#esiti-t small{font-size:14px;color:var(--soft);line-height:1.25}
+#esiti .nulla,#esiti-t .nulla{padding:14px;color:var(--soft)}
+</style>
+<form id="cerca" role="search">
+  <div>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/></svg>
+    <input id="q" type="search" placeholder="Cerca via, civico o luogo" aria-label="Cerca via, civico o luogo a Napoli" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+    <button id="pulisci" type="button" aria-label="Cancella la ricerca" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <button id="verso" type="button" aria-label="Indicazioni"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-6a4 4 0 0 1 4-4h10M14.500 5.500 19 10l-4.500 4.500"/></svg></button>
+  </div>
+  <ul id="esiti" hidden></ul>
+</form>
+
+<style>
+#tratta{position:fixed;z-index:3;top:12px;left:12px;right:12px;max-width:440px;background:var(--carta);border-radius:16px;box-shadow:var(--ombra);overflow:hidden}
+#campi{display:grid;grid-template-columns:44px 1fr 48px;align-items:center;padding:8px 4px 6px 2px}
+#campi>div{display:grid;gap:6px}
+#campi label{display:flex;align-items:center;gap:8px;height:44px;border-radius:11px;padding:0 12px;background:color-mix(in srgb,var(--blu) 9%,transparent)}
+#campi label:focus-within{box-shadow:0 0 0 2px var(--blu)}
+#campi span{flex:none;width:18px;color:var(--soft);font-size:15px}
+#campi input{flex:1;height:44px;border:0;background:none;outline:0;font-size:17px;text-overflow:ellipsis}
+#campi input::placeholder{color:var(--soft);opacity:1}
+#campi button{width:44px;height:44px;display:grid;place-items:center;border-radius:50%}
+#campi svg,#modi svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#modi{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:2px 10px 10px}
+#modi button{height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;gap:7px;color:var(--soft);font-weight:600}
+#modi svg.pieno{fill:currentColor;stroke:none;width:21px;height:21px}
+#modi button[aria-checked=true]{background:var(--blu);color:var(--su-blu)}
+</style>
+<section id="tratta" aria-label="Indicazioni" hidden>
+  <div id="campi">
+    <button id="t-chiudi" type="button" aria-label="Chiudi le indicazioni"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5.500 4.500 12l6.500 6.500"/></svg></button>
+    <div>
+      <label><span>Da</span><input id="da" type="text" placeholder="Partenza" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></label>
+      <label><span>A</span><input id="a" type="text" placeholder="Destinazione" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></label>
+    </div>
+    <button id="scambia" type="button" aria-label="Inverti partenza e destinazione"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v15M4 15.500 8 19.500l4-4M16 20V5M12 8.500 16 4.500l4 4"/></svg></button>
+  </div>
+  <div id="modi" role="radiogroup" aria-label="Mezzo">
+    <button type="button" role="radio" data-m="piedi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="4" r="1.800" fill="currentColor" stroke="none"/><path d="M12.500 8.500 11 14l3.500 3 1 4.500M11 14l-1.500 4L7 21.500M12.500 8.500 9 10l-1.500 3.500M12.500 8.500l2.500 3 3 1"/></svg>A piedi</button>
+    <button type="button" role="radio" data-m="bici"><svg class="pieno" viewBox="0 0 15 15" aria-hidden="true"><path d=" M7.5,2c-0.6761-0.01-0.6761,1.0096,0,1H9v1.2656l-2.8027,2.334L5.2226,4H5.5c0.6761,0.01,0.6761-1.0096,0-1h-2 c-0.6761-0.01-0.6761,1.0096,0,1h0.6523L5.043,6.375C4.5752,6.1424,4.0559,6,3.5,6C1.5729,6,0,7.5729,0,9.5S1.5729,13,3.5,13 S7,11.4271,7,9.5c0-0.6699-0.2003-1.2911-0.5293-1.8242L9.291,5.3262l0.4629,1.1602C8.7114,7.0937,8,8.2112,8,9.5 c0,1.9271,1.5729,3.5,3.5,3.5S15,11.4271,15,9.5S13.4271,6,11.5,6c-0.2831,0-0.5544,0.0434-0.8184,0.1074L10,4.4023V2.5 c0-0.2761-0.2239-0.5-0.5-0.5H7.5z M3.5,7c0.5923,0,1.1276,0.2119,1.5547,0.5527l-1.875,1.5625 c-0.5109,0.4273,0.1278,1.1945,0.6406,0.7695l1.875-1.5625C5.8835,8.674,6,9.0711,6,9.5C6,10.8866,4.8866,12,3.5,12S1,10.8866,1,9.5 S2.1133,7,3.5,7L3.5,7z M11.5,7C12.8866,7,14,8.1134,14,9.5S12.8866,12,11.5,12S9,10.8866,9,9.5c0-0.877,0.4468-1.6421,1.125-2.0879 l0.9102,2.2734c0.246,0.6231,1.1804,0.2501,0.9297-0.3711l-0.9082-2.2695C11.2009,7.0193,11.3481,7,11.5,7L11.5,7z"/></svg>Bici</button>
+    <button type="button" role="radio" data-m="auto"><svg class="pieno" viewBox="0 0 15 15" aria-hidden="true"><path d="M13.84,6.852,12.6,5.7,11.5,3.5a1.05,1.05,0,0,0-.9-.5H4.4a1.05,1.05,0,0,0-.9.5L2.4,5.7,1.16,6.852A.5.5,0,0,0,1,7.219V11.5a.5.5,0,0,0,.5.5h2c.2,0,.5-.2.5-.4V11h7v.5c0,.2.2.5.4.5h2.1a.5.5,0,0,0,.5-.5V7.219A.5.5,0,0,0,13.84,6.852ZM4.5,4h6l1,2h-8ZM5,8.6c0,.2-.3.4-.5.4H2.4C2.2,9,2,8.7,2,8.5V7.4c.1-.3.3-.5.6-.4l2,.4c.2,0,.4.3.4.5Zm8-.1c0,.2-.2.5-.4.5H10.5c-.2,0-.5-.2-.5-.4V7.9c0-.2.2-.5.4-.5l2-.4c.3-.1.5.1.6.4Z"/></svg>Auto</button>
+  </div>
+  <ul id="esiti-t" hidden></ul>
+</section>
+
+<style>
+#comandi{position:fixed;z-index:2;right:14px;bottom:calc(30px + var(--alza,0px));display:grid;gap:10px;justify-items:end;transition:bottom .2s}
+#comandi button{width:46px;height:46px;border-radius:50%;background:var(--carta);box-shadow:var(--ombra);display:grid;place-items:center}
+#comandi svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+#zoom{display:none;gap:10px}
+@media (hover:hover) and (pointer:fine){#zoom{display:grid}}
+#comandi #posizione{width:60px;height:60px;color:var(--blu)}
+#posizione svg{width:30px;height:30px}
+#posizione .barra{display:none}
+#comandi #posizione[data-stato=attivo]{background:var(--blu);color:var(--su-blu);box-shadow:0 0 0 3px var(--carta),var(--ombra)}
+#posizione[data-stato=attivo] .centro{fill:currentColor}
+#posizione[data-stato=cerco] svg{animation:gira 1.4s linear infinite}
+#comandi #posizione[aria-disabled=true]{background:light-dark(#d5d9e8,#3a4268);color:light-dark(#5d668c,#a9b1d3)}
+#posizione[aria-disabled=true] .barra{display:inline}
+@keyframes gira{to{transform:rotate(1turn)}}
+.io{width:22px;height:22px}
+.io::before{content:"";position:absolute;inset:0;border-radius:50%;background:#2f63ff;border:3.500px solid #fff;box-shadow:0 1px 6px rgb(0 0 0/.5)}
+.io::after{content:"";position:absolute;inset:-9px;border-radius:50%;background:#2f63ff;opacity:.25;z-index:-1;animation:batte 2.2s ease-out infinite}
+.io i{position:absolute;left:50%;top:50%;width:0;height:0;margin:-30px 0 0 -10px;border:10px solid transparent;border-top:0;border-bottom:17px solid #2f63ff;transform-origin:10px 30px;transform:rotate(var(--dir,0deg));display:none}
+.io[data-dir] i{display:block}
+@keyframes batte{from{transform:scale(.5);opacity:.5}to{transform:scale(1.500);opacity:0}}
+</style>
+<div id="comandi">
+  <button id="nord" type="button" aria-label="Rimetti il nord in alto" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 16 12H8z" fill="#d5001c" stroke="#d5001c"/><path d="M12 21 8 12h8z"/></svg></button>
+  <div id="zoom">
+    <button id="piu" type="button" aria-label="Ingrandisci"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button id="meno" type="button" aria-label="Riduci"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+  </div>
+  <button id="posizione" type="button" data-stato="spento" aria-label="Mostra la mia posizione" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.500"/><circle class="centro" cx="12" cy="12" r="2.200"/><path d="M12 2v3.500M12 18.500V22M2 12h3.500M18.500 12H22"/><path class="barra" d="M4 4 20 20" stroke-width="2.600"/></svg></button>
+</div>
+
+<style>
+#scheda{position:fixed;z-index:3;left:12px;right:12px;bottom:12px;max-width:440px;background:var(--carta);border-radius:18px;box-shadow:var(--ombra);padding:14px 14px 14px 16px;display:grid;grid-template-columns:34px 1fr 44px;gap:2px 12px;align-items:start}
+#scheda img{width:34px;height:34px;margin-top:3px}
+#scheda h2{margin:0;font-size:21px;line-height:1.15;font-weight:600;overflow-wrap:anywhere}
+#scheda p{margin:3px 0 0;color:var(--soft)}
+#chiudi{width:44px;height:44px;margin:-6px -6px 0 0;display:grid;place-items:center;border-radius:50%}
+#chiudi svg{width:22px;height:22px;stroke:var(--soft);stroke-width:2.2;stroke-linecap:round}
+#s-staz{grid-column:1/-1;list-style:none;margin:12px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px;max-height:min(24vh,190px);overflow-y:auto;overscroll-behavior:contain}
+#s-staz button{min-height:38px;padding:0 13px;border-radius:19px;background:color-mix(in srgb,var(--blu) 11%,transparent);color:var(--ink)}
+#s-azioni{grid-column:1/-1;margin-top:12px;display:flex;gap:8px}
+#s-azioni button{flex:1 1 0;min-height:46px;display:flex;align-items:center;justify-content:center;gap:7px;border-radius:23px;font-weight:600;font-size:17px;padding:0 10px;color:var(--blu);box-shadow:inset 0 0 0 2px var(--blu)}
+#s-azioni #vai{background:var(--blu);color:var(--su-blu)}
+#s-azioni svg{width:21px;height:21px;flex:none;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+#rotta{position:fixed;z-index:3;left:12px;right:12px;bottom:12px;max-width:440px;background:var(--carta);border-radius:18px;box-shadow:var(--ombra);padding:14px 16px 6px}
+#rotta header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#r-tempo{margin:0;font-size:26px;line-height:1.1;font-weight:600}
+#r-dati,#r-nota{margin:2px 0 0;color:var(--soft)}#r-dati{font-size:17px}
+#rotta header button{flex:none;min-height:44px;padding:0 18px;border-radius:22px;background:var(--blu);color:var(--su-blu);font-weight:600}
+#passi{list-style:none;margin:10px -16px 0;padding:0;max-height:min(38vh,360px);overflow-y:auto;overscroll-behavior:contain;border-top:1px solid var(--riga)}
+#passi button{display:grid;grid-template-columns:26px 1fr auto;gap:12px;align-items:center;width:100%;min-height:50px;padding:7px 16px;text-align:start;line-height:1.25}
+#passi li+li button{border-top:1px solid var(--riga)}
+#passi svg{width:24px;height:24px;fill:none;stroke:var(--blu);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#passi small{font-size:15px;color:var(--soft);white-space:nowrap}
+#rotta footer{display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:14px;margin:6px 0 0;border-top:1px solid var(--riga)}
+#rotta footer a{min-height:40px;display:flex;align-items:center;color:var(--blu);font-weight:600;text-underline-offset:3px}
+#rotta footer a+a{font-weight:400;font-size:13px;color:var(--soft)}
+.casa{width:44px;height:44px;display:grid;place-items:center}.casa img{width:34px;height:34px;filter:drop-shadow(0 1px 3px rgb(0 0 0/.45))}
+.inizio{width:18px;height:18px;border-radius:50%;background:#fff;border:5px solid #0f2a3d;box-shadow:0 1px 4px rgb(0 0 0/.4)}
+#installa{position:fixed;z-index:1;left:12px;bottom:46px;min-height:44px;padding:0 18px 0 14px;display:flex;align-items:center;gap:8px;border-radius:22px;background:#ffc83d;color:#0f2a3d;font-weight:600;box-shadow:var(--ombra)}
+#installa svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+body:has(#scheda:not([hidden])) #installa,body:has(#tratta:not([hidden])) #installa{display:none}
+#avviso{position:fixed;z-index:4;left:12px;right:12px;bottom:calc(104px + var(--alza,0px));margin:0 auto;width:fit-content;max-width:min(430px,calc(100% - 24px));background:#0f2a3d;color:#fff;border-radius:14px;padding:11px 16px;display:flex;align-items:center;gap:14px;box-shadow:var(--ombra);font-size:16px}
+#avviso button{min-height:36px;margin:-6px -8px -6px 0;padding:0 8px;color:#ffc83d;font-weight:600}
+#fonti{position:fixed;z-index:1;left:8px;bottom:calc(4px + var(--alza,0px));min-height:28px;padding:2px 9px;border-radius:14px;background:color-mix(in srgb,var(--carta) 82%,transparent);font-size:13px;color:var(--ink)}
+#info{border:0;border-radius:18px;padding:20px;max-width:min(440px,calc(100vw - 24px));background:var(--carta);color:var(--ink);box-shadow:var(--ombra)}
+#info::backdrop{background:rgb(8 14 45/.55)}
+#info h2{margin:0 0 8px;font-size:22px;line-height:1.15}
+#info p{margin:0 0 10px}#info a{color:var(--blu)}
+#info button+button{margin-top:8px}#info button{width:100%;min-height:46px;border-radius:23px;background:var(--blu);color:var(--su-blu);font-weight:600}
+@media (min-width:760px){#scheda,#rotta{right:auto;width:440px}:root{--alza:0px!important}#fonti.su{left:464px}}
+.maplibregl-canvas:focus-visible{outline-offset:-3px}
+</style>
+<section id="scheda" aria-live="polite" hidden>
+  <img id="s-icona" alt=""><div><h2 id="s-nome"></h2><p id="s-sotto"></p></div>
+  <button id="chiudi" type="button" aria-label="Chiudi la scheda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  <ol id="s-staz" hidden></ol>
+  <div id="s-azioni">
+    <button id="vai" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-6a4 4 0 0 1 4-4h10M14.500 5.500 19 10l-4.500 4.500"/></svg><span>Indicazioni</span></button>
+    <button id="s-casa" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.500 12 4.500l8 7M6.500 10v9.500h11V10M10.500 19.500V14h3v5.500"/></svg><span>Salva come casa</span></button>
+  </div>
+</section>
+<section id="rotta" aria-label="Percorso" aria-live="polite" hidden>
+  <header><div><h2 id="r-tempo"></h2><p id="r-dati"></p></div><button id="r-passi" type="button" aria-expanded="false" aria-controls="passi">Passaggi</button><button id="r-riprova" type="button" hidden>Riprova</button></header>
+  <p id="r-nota" hidden></p>
+  <ol id="passi" hidden></ol>
+  <footer><a id="r-mezzi" target="_blank" rel="noopener">Con i mezzi pubblici: Google Maps</a><a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">Percorsi OSRM, FOSSGIS</a></footer>
+</section>
+<div id="avviso" role="status" hidden><span></span><button type="button" hidden></button></div>
+<button id="installa" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.500l5 5 5-5M5 20h14"/></svg>Installa l’app</button>
+<button id="fonti" type="button">© OpenStreetMap · ott. 2026</button>
+<dialog id="info" aria-labelledby="i-t">
+  <h2 id="i-t">Mappa di Napoli</h2>
+  <p>Strade, edifici, luoghi e linee su ferro: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, licenza ODbL, dati del 14 ottobre 2026, ritagliati sul confine del comune di Napoli.</p>
+  <p>Numeri civici: archivio nazionale <a href="https://www.anncsu.gov.it/" target="_blank" rel="noopener">ANNCSU</a> (Agenzia delle Entrate e Istat, CC BY 4.0), dati del 1° dicembre 2026. Icone: Maki (CC0).</p>
+  <p>Per distinguere le linee tra loro, alcuni colori non sono quelli ufficiali.</p>
+  <p>Percorsi: <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">OSRM su server FOSSGIS</a>. Quando chiedi le indicazioni, partenza e destinazione vengono inviate a questo servizio. L’indirizzo di casa resta salvato solo su questo dispositivo.</p>
+  <button id="i-installa" type="button" hidden>Installa l’app</button>
+  <button id="i-chiudi" type="button">Chiudi</button>
+</dialog>
+
+<script src="lib/maplibre-gl.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i), /* riquadro strato+zoom-x-y -> numero del file t/N.json, nell'ordine */ELENCO=new Map('b10-552-384 b11-1104-768 b11-1104-769 b11-1105-768 b11-1105-769 b12-2208-1537 b12-2209-1536 b12-2209-1537 b12-2209-1538 b12-2210-1536 b12-2210-1537 b12-2210-1538 b12-2211-1537 b12-2211-1538 b13-4417-3075 b13-4418-3074 b13-4418-3075 b13-4418-3076 b13-4418-3077 b13-4419-3073 b13-4419-3074 b13-4419-3075 b13-4419-3076 b13-4419-3077 b13-4420-3073 b13-4420-3074 b13-4420-3075 b13-4420-3076 b13-4421-3074 b13-4421-3075 b13-4421-3076 b13-4422-3074 b13-4422-3075 b13-4422-3076 b14-8835-6150 b14-8835-6151 b14-8836-6150 b14-8836-6151 b14-8836-6152 b14-8836-6153 b14-8836-6154 b14-8836-6155 b14-8837-6149 b14-8837-6150 b14-8837-6151 b14-8837-6152 b14-8837-6153 b14-8837-6154 b14-8837-6155 b14-8838-6148 b14-8838-6149 b14-8838-6150 b14-8838-6151 b14-8838-6152 b14-8838-6153 b14-8838-6154 b14-8838-6155 b14-8839-6147 b14-8839-6148 b14-8839-6149 b14-8839-6150 b14-8839-6151 b14-8839-6152 b14-8839-6153 b14-8840-6147 b14-8840-6148 b14-8840-6149 b14-8840-6150 b14-8840-6151 b14-8840-6152 b14-8840-6153 b14-8841-6148 b14-8841-6149 b14-8841-6150 b14-8841-6151 b14-8841-6152 b14-8841-6153 b14-8842-6148 b14-8842-6149 b14-8842-6150 b14-8842-6151 b14-8842-6152 b14-8842-6153 b14-8843-6149 b14-8843-6150 b14-8843-6151 b14-8843-6152 b14-8843-6153 b14-8844-6149 b14-8844-6150 b14-8844-6151 b14-8844-6152 b14-8844-6153 b14-8845-6150 b14-8845-6151 c14-8835-6150 c14-8835-6151 c14-8836-6150 c14-8836-6151 c14-8836-6152 c14-8836-6153 c14-8836-6154 c14-8836-6155 c14-8837-6149 c14-8837-6150 c14-8837-6151 c14-8837-6152 c14-8837-6153 c14-8837-6154 c14-8837-6155 c14-8838-6148 c14-8838-6149 c14-8838-6150 c14-8838-6151 c14-8838-6152 c14-8838-6153 c14-8838-6154 c14-8839-6148 c14-8839-6149 c14-8839-6150 c14-8839-6151 c14-8839-6152 c14-8839-6153 c14-8840-6148 c14-8840-6149 c14-8840-6150 c14-8840-6151 c14-8840-6152 c14-8840-6153 c14-8841-6148 c14-8841-6149 c14-8841-6150 c14-8841-6151 c14-8841-6152 c14-8842-6148 c14-8842-6149 c14-8842-6150 c14-8842-6151 c14-8842-6152 c14-8843-6149 c14-8843-6150 c14-8843-6151 c14-8843-6152 c14-8843-6153 c14-8844-6150 c14-8844-6151 c14-8844-6152 c14-8845-6150 c14-8845-6151'.split(' ').map((n,i)=>[n,i]));
+const CONF=[14.1321,40.7912,14.3538,40.9161], CARATTERE='lib/barlow-semi-condensed-latin-',DATI='2026-10-14' /* cambia solo quando si rigenerano riquadri, indice o civici */;
+const passo=(v,t)=>{$('avvio-barra').value=v;if(t)$('avvio-testo').textContent=t};
+const guasto=t=>{$('avvio').hidden=false;$('avvio').classList.remove('via');$('avvio-testo').textContent=t;$('avvio-barra').hidden=true;$('avvio-riprova').hidden=false};
+$('avvio-riprova').onclick=()=>location.reload();
+const leggi=async f=>{const r=await fetch(f);if(!r.ok)throw Error(f+' '+r.status);return r.json()};
+const norma=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+let avvisoT;const avvisa=(t,ms=5200,azione)=>{const a=$('avviso'),b=a.lastElementChild;a.firstElementChild.textContent=t;b.hidden=!azione;if(azione){b.textContent=azione[0];b.onclick=()=>{a.hidden=true;azione[1]()}}a.hidden=false;clearTimeout(avvisoT);avvisoT=setTimeout(()=>a.hidden=true,ms)};
+
+/* ---- tipi di luogo: etichetta e colore dell'icona ---- */
+const TIPI={m1:['Metropolitana','#fdc300','1','#1b1b1b'],m2:['Metropolitana','#0a5c66','2'],m6:['Metropolitana','#0090c4','6'],m7:['Metropolitana','#1f9d55','7'],m11:['Metropolitana','#a8481b','11'],
+funicolare:['Funicolare','#e0690a',''],cumana:['Stazione','#203f7d',''],flegrea:['Stazione','#8a3fa8',''],vesuviana:['Stazione','#b3202a',''],treno:['Stazione ferroviaria','#3d4a57',''],aeroporto:['Aeroporto','#0b629e'],porto:['Imbarco','#0b629e'],spiaggia:['Spiaggia','#c08a1e'],linea:['Linea','#0b629e'],
+fermata:['Fermata bus e tram','#0b629e'],parcheggio:['Parcheggio','#2d6fb8'],benzina:['Distributore','#5a6480'],
+ristorante:['Ristorante','#d4581a'],bar:['Bar e caffè','#b4631b'],spesa:['Supermercato','#7a3fa0'],negozio:['Negozio','#7a3fa0'],shopping:['Centro commerciale','#7a3fa0'],mercato:['Mercato','#7a3fa0'],hotel:['Hotel','#b0357a'],
+ospedale:['Ospedale','#c8102e'],farmacia:['Farmacia','#138a45'],museo:['Museo','#874a1c'],teatro:['Teatro','#874a1c'],cinema:['Cinema','#874a1c'],biblioteca:['Biblioteca','#874a1c'],storico:['Edificio storico o simbolo','#874a1c'],opera:['Monumento o opera','#874a1c'],
+chiesa:['Luogo di culto','#5f5476'],scuola:['Scuola','#7b6413'],universita:['Università','#7b6413'],parco:['Parco o giardino','#377a28'],cimitero:['Cimitero','#5b7757'],sport:['Impianto sportivo','#2b7c68'],palestra:['Palestra','#2b7c68'],
+fontanella:['Fontanella','#0d7a5b'],bagno:['Bagno pubblico','#56617a'],banca:['Banca','#44546e'],posta:['Ufficio postale','#44546e'],polizia:['Forze dell’ordine','#44546e'],belvedere:['Punto panoramico','#377a28'],
+casa:['Casa','#c27a00'],io:['La mia posizione','#2f63ff'],mappa:['Mappa','#d5001c'],installa:['App','#0b629e'],via:['Via','#0b629e'],civico:['Indirizzo','#0b629e'],quartiere:['Quartiere','#0b629e'],punto:['Punto sulla mappa','#0b629e']};
+let ICONE={};
+/* stazioni e linee: quadrato del colore della linea, con il numero o il simbolo */
+const disegna=(k,lato=22,scala=3)=>{const c=document.createElement('canvas'),n=c.width=c.height=lato*scala,g=c.getContext('2d');g.scale(scala,scala);
+  const r=lato/2,T=TIPI[k]||TIPI.punto,col=T[1],quadro=T[2]!=null;g.fillStyle='#fff';g.beginPath();quadro?g.roundRect(0,0,lato,lato,lato*.24):g.arc(r,r,r,0,7);g.fill();
+  g.fillStyle=col;g.beginPath();quadro?g.roundRect(1.500,1.500,lato-3,lato-3,lato*.18):g.arc(r,r,r-1.500,0,7);g.fill();g.fillStyle=T[3]||'#fff';
+  if(T[2]){g.font='700 '+lato*(T[2].length>1?.58:.7)+'px "Targa bold",Arial,sans-serif';g.textAlign='center';g.textBaseline='alphabetic';g.fillText(T[2],r,r+lato*(T[2].length>1?.2:.245))}
+  else if(ICONE[k]){const s=lato*.57/15;g.translate(r-7.500*s,r-7.500*s);g.scale(s,s);g.fill(new Path2D(ICONE[k]))}
+  else{g.translate(r,r);g.beginPath();g.arc(0,-lato*.06,lato*.2,Math.PI*.85,Math.PI*.15);g.lineTo(0,lato*.31);g.fill();g.fillStyle=col;g.beginPath();g.arc(0,-lato*.09,lato*.075,0,7);g.fill()}
+  return c};
+const figura=k=>disegna(k,34,3).toDataURL();
+
+/* ---- i riquadri sono JSON leggibili: qui diventano il formato che MapLibre disegna (Mapbox Vector Tile) ---- */
+const TE=new TextEncoder();
+class Byte{constructor(n=4096){this.b=new Uint8Array(n);this.p=0}
+  spazio(n){if(this.p+n>this.b.length){const b=new Uint8Array(Math.max(this.b.length*2,this.p+n));b.set(this.b);this.b=b}}
+  v(n){this.spazio(6);while(n>127){this.b[this.p++]=n&127|128;n>>>=7}this.b[this.p++]=n}
+  pezzo(t,x){const d=x instanceof Byte?x.b.subarray(0,x.p):x;this.v(t);this.v(d.length);this.spazio(d.length);this.b.set(d,this.p);this.p+=d.length}
+  lista(t,a){const w=new Byte(a.length*3+8);for(const n of a)w.v(n);this.pezzo(t,w)}
+  get dati(){return this.b.slice(0,this.p).buffer}}
+const codifica=j=>{const T=new Byte(1<<16);for(const n in j){const {k,v,f}=j[n],L=new Byte(1<<15);L.v(0x78);L.v(2);L.pezzo(0x0a,TE.encode(n));
+  for(const [t,g,o] of f){const F=new Byte(o.length*3+32);F.lista(0x12,g);F.v(0x18);F.v(t);F.lista(0x22,o);L.pezzo(0x12,F)}
+  for(const x of k)L.pezzo(0x1a,TE.encode(x));
+  for(const x of v){const V=new Byte(64);if(typeof x==='number'){V.v(0x28);V.v(x)}else V.pezzo(0x0a,TE.encode(x));L.pezzo(0x22,V)}
+  L.v(0x28);L.v(4096);T.pezzo(0x1a,L)}return T.dati};
+
+/* ---- dentro o fuori dal comune: conta gli attraversamenti del confine ---- */
+let COMUNE;
+const dentro=(x,y)=>COMUNE.geometry.coordinates.some(p=>{let d=false;for(const r of p)for(let i=0,j=r.length-1;i<r.length;j=i++){const [a,b]=r[i],[c,e]=r[j];if((b>y)!==(e>y)&&x<(c-a)*(y-b)/(e-b)+a)d=!d}return d});
+const zona=(ind,x,y)=>{let m=1e9,n='Napoli';for(const l of ind)if(l.t==='quartiere'){const d=metri([x,y],[l.x,l.y]);if(d<m){m=d;n='Zona '+l.n}}return n};
+const metri=(a,b)=>Math.hypot((a[0]-b[0])*84205,(a[1]-b[1])*111050);
+
+/* ---- stile cartografico, chiaro e scuro ---- */
+const scuro=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme:dark)').matches};
+const stile=n=>{
+const C=n?{fuori:'#06202f',terra:'#1f2b38',casa:'#5a463c',casab:'#735a4b',pub:'#84503f',acqua:'#1d5e86',parco:'#24493a',bosco:'#1f4033',prato:'#2a4a3a',campi:'#33402f',sport:'#2c5a4c',cimi:'#2c4339',scuola:'#363a48',osp:'#47334a',piazza:'#2d3d4c',ind:'#28343f',pista:'#3a4753',strada:'#465866',bordo:'#141d26',pri:'#a9803a',sec:'#7d6a48',mot:'#c06a2c',txt:'#ebf4fa',alone:'#17222d',via:'#e3edf4',sent:'#93866a',ferro:'#7f8fa0',tram:'#d98a95',albero:'#2f6a4c',quart:'#ffd876',acquat:'#a9d6f0',civ:'#d0b8a2',confine:'#7cc6f7'}
+:{fuori:'#0e74b8',terra:'#f8f3ea',casa:'#f1d6b5',casab:'#dcb48a',pub:'#e8a383',acqua:'#8cc9ea',parco:'#c5dea9',bosco:'#adcd92',prato:'#d5e6ba',campi:'#e7e5c2',sport:'#b5ddc3',cimi:'#cad9bd',scuola:'#f0e7d9',osp:'#f7dcd9',piazza:'#fffaf1',ind:'#ece7df',pista:'#d5d6d8',strada:'#ffffff',bordo:'#d2c3ac',pri:'#ffd25e',sec:'#ffe7a3',mot:'#f59342',txt:'#123047',alone:'#ffffff',via:'#3b3228',sent:'#a5815a',ferro:'#7a7f8c',tram:'#c2566a',albero:'#7fb46a',quart:'#0b5488',acquat:'#1b628f',civ:'#80604a',confine:'#ffffff'};
+const K=['get','k'],M=(o,d)=>['match',K,...Object.entries(o).flat(),d],I=(...s)=>['interpolate',['exponential',1.6],['zoom'],...s];
+const W=(x=0)=>I(10,['+',M({mot:1.3,pri:1.2,sec:.9,ter:.5},.2),x*.4],14,['+',['*',M({mot:5,pri:5.2,sec:4.4,ter:3.6,res:2.3,ped:1.7},1),['case',['has','m'],.7,1]],x],18,['+',['*',M({mot:27,pri:27,sec:23,ter:19,res:15,ped:11,ser:7},6),['case',['has','m'],.6,1]],x*1.5]);
+const COL=['match',K,...LINEE.flatMap(l=>[l.k,n?l.d:l.c]),'#888'];
+const ordine={'line-sort-key':M({mot:7,pri:6,sec:5,ter:4,res:3,ped:2},1),'line-cap':'round','line-join':'round'};
+const STR=['in',K,['literal',['mot','pri','sec','ter','res','ped','ser']]],col=M({mot:C.mot,pri:C.pri,sec:C.sec,ped:C.piazza},C.strada);
+const b='base',L=(id,l,type,o)=>({id,type,source:b,'source-layer':l,...o});
+const nomi=(id,ks,z,size,extra=0)=>L(id,'strade','symbol',{minzoom:z,filter:['all',['has','n'],['in',K,['literal',ks]]],layout:{'symbol-placement':'line','text-field':['get','n'],'text-font':['Targa '+(extra?'semibold':'medium')],'text-size':I(13,size,18,size+4),'symbol-spacing':320,'text-max-angle':35,'text-padding':3},paint:{'text-color':C.via,'text-halo-color':n?C.alone:'#fffdf6','text-halo-width':1.7}});
+const poi=[[1,12],[2,12.5],[3,13.4],[4,14.4],[5,15.3],[6,16],[7,16.8]].map(([w,z])=>L('luoghi'+w,'luoghi','symbol',{minzoom:z,filter:['==',['get','w'],w],layout:{'icon-image':K,'icon-size':w<3?1:w>5?.78:.9,'icon-padding':1,'text-field':['match',K,['fontanella','bagno'],'',['get','n']],'text-font':['Targa medium'],'text-size':w<3?14:13,'text-anchor':'top','text-offset':[0,1],'text-max-width':8,'text-optional':true,'icon-allow-overlap':w===1,'text-line-height':1.05},paint:{'text-color':M(n?{}:Object.fromEntries(Object.entries(TIPI).map(([k,v])=>[k,k==='m1'?'#6f5400':v[1]])),C.txt),'text-halo-color':C.alone,'text-halo-width':1.5}}));
+if(n)poi.forEach(p=>p.paint['text-color']=C.txt);
+return{version:8,sources:{base:{type:'vector',tiles:['to://b/{z}/{x}/{y}'],minzoom:10,maxzoom:14,bounds:CONF},civici:{type:'vector',tiles:['to://c/{z}/{x}/{y}'],minzoom:14,maxzoom:14,bounds:CONF},
+ fuori:{type:'geojson',data:{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[[[-15,20],[45,20],[45,62],[-15,62],[-15,20]],...COMUNE.geometry.coordinates.map(p=>p[0])]}}},confine:{type:'geojson',data:COMUNE},
+ raggio:{type:'geojson',data:vuoto},percorso:{type:'geojson',data:TR.geo||vuoto}},
+layers:[{id:'terra',type:'background',paint:{'background-color':C.terra}},
+L('zone','aree','fill',{filter:['in',K,['literal',['industria','commercio','cantiere','ferro','pista','scuola','ospedale']]],paint:{'fill-color':M({scuola:C.scuola,ospedale:C.osp,pista:C.pista},C.ind),'fill-antialias':false}}),
+L('verde','aree','fill',{filter:['!',['in',K,['literal',['industria','commercio','cantiere','ferro','pista','scuola','ospedale','piazza','sport','gioco']]]],paint:{'fill-color':M({bosco:C.bosco,macchia:C.bosco,prato:C.prato,campi:C.campi,cimitero:C.cimi,ghiaia:C.campi},C.parco),'fill-antialias':false}}),
+L('sport','aree','fill',{filter:['in',K,['literal',['sport','gioco','piazza']]],paint:{'fill-color':M({piazza:C.piazza},C.sport)}}),
+L('acqua','acqua','fill',{paint:{'fill-color':C.acqua}}),
+L('fiumi','fiumi','line',{layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':C.acqua,'line-width':I(10,M({fiume:1.6},.4),14,M({fiume:4},1.2),18,M({fiume:9},4))}}),
+L('sentieri','strade','line',{minzoom:14.6,filter:['in',K,['literal',['sen','sca','cic']]],layout:{'line-join':'round'},paint:{'line-color':M({cic:n?'#57b39a':'#2b9a78'},C.sent),'line-width':I(14,.7,18,2.6),'line-dasharray':[2,1.4]}}),
+L('gallerie','strade','line',{minzoom:13,filter:['all',STR,['has','t']],layout:ordine,paint:{'line-color':C.bordo,'line-width':W(0),'line-opacity':.55,'line-dasharray':[1.2,1]}}),
+L('bordi','strade','line',{minzoom:12,filter:['all',STR,['!',['has','t']]],layout:ordine,paint:{'line-color':C.bordo,'line-width':W(1.500)}}),
+L('strade','strade','line',{filter:['all',STR,['!',['has','t']]],layout:ordine,paint:{'line-color':col,'line-width':W(0)}}),
+L('case','edifici','fill',{minzoom:13,paint:{'fill-color':M({pub:C.pub},C.casa),'fill-outline-color':C.casab,'fill-opacity':['interpolate',['linear'],['zoom'],13,.55,14.5,1]}}),
+L('binari','ferro','line',{filter:['all',['==',K,'treno'],['!',['has','t']]],paint:{'line-color':C.ferro,'line-width':I(10,.7,14,1.3,18,3)}}),
+L('traverse','ferro','line',{minzoom:14.5,filter:['all',['==',K,'treno'],['!',['has','t']]],paint:{'line-color':C.ferro,'line-width':I(14,4,18,9),'line-dasharray':[.18,1.4]}}),
+L('tram','ferro','line',{minzoom:13,filter:['==',K,'tram'],paint:{'line-color':C.tram,'line-width':I(13,.8,18,2.2),'line-opacity':.85}}),
+L('ponti-b','strade','line',{minzoom:12,filter:['all',STR,['has','b']],layout:{...ordine,'line-cap':'butt'},paint:{'line-color':n?'#0d141b':'#ab9274','line-width':W(2.4)}}),
+L('ponti','strade','line',{minzoom:12,filter:['all',STR,['has','b']],layout:ordine,paint:{'line-color':col,'line-width':W(0)}}),
+L('viali','alberi','line',{minzoom:14.5,filter:['==',K,'fila'],layout:{'line-cap':'round'},paint:{'line-color':C.albero,'line-width':I(14.5,2,18,9),'line-dasharray':[0,1.9],'line-opacity':.75}}),
+L('alberi','alberi','circle',{minzoom:15.5,filter:['==',['geometry-type'],'Point'],paint:{'circle-color':C.albero,'circle-radius':I(15.5,1.2,18,5),'circle-opacity':.75}}),
+L('linee-b','linee','line',{layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':n?'#0b1319':'#33404a','line-width':I(10,3,14,5.6,18,9),'line-opacity':.75}}),
+L('linee','linee','line',{layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':COL,'line-width':I(10,2,14,3.8,18,6.4)}}),
+{id:'fuori',type:'fill',source:'fuori',paint:{'fill-color':C.fuori,'fill-antialias':true}},
+{id:'confine',type:'line',source:'confine',layout:{'line-join':'round'},paint:{'line-color':C.confine,'line-width':I(10,2,16,4)}},
+L('linea-scelta-b','linee','line',{filter:['==',K,scelta],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':n?'#fff':'#0f2a3d','line-width':I(10,8,14,12,18,17)}}),
+L('linea-scelta','linee','line',{filter:['==',K,scelta],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':COL,'line-width':I(10,5,14,8,18,12)}}),
+{id:'percorso-b',type:'line',source:'percorso',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':n?'#06202f':'#fff','line-width':I(10,6,16,11)}},
+{id:'percorso',type:'line',source:'percorso',filter:['!=',['get','m'],'piedi'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':n?'#9db7ff':'#3a2fd0','line-width':I(10,3.4,16,7)}},
+{id:'percorso-p',type:'line',source:'percorso',filter:['==',['get','m'],'piedi'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':n?'#9db7ff':'#3a2fd0','line-width':I(10,3.4,16,7),'line-dasharray':[.01,1.55]}},
+{id:'raggio',type:'fill',source:'raggio',paint:{'fill-color':'#2f63ff','fill-opacity':.16}},
+{id:'civici',type:'symbol',source:'civici','source-layer':'civici',minzoom:17,layout:{'text-field':['get','n'],'text-font':['Targa medium'],'text-size':I(17,11,19,14),'text-padding':1},paint:{'text-color':C.civ,'text-halo-color':n?C.casa:'#fff7df','text-halo-width':1.2}},
+nomi('v-min',['ped','ser','sen','cic','sca'],16.2,12),...poi.slice(4).reverse(),nomi('v-res',['res'],14.9,12.5),nomi('v-ter',['ter'],14.2,13),poi[3],nomi('v-pri',['mot','pri','sec'],12.7,13,1),
+L('linee-n','linee','symbol',{minzoom:12.6,layout:{'symbol-placement':'line','text-field':['get','n'],'text-font':['Targa bold'],'text-size':I(12.6,12.5,18,17),'symbol-spacing':260,'text-max-angle':40,'text-offset':[0,.95],'text-padding':2},paint:{'text-color':n?COL:['match',K,'1','#7a5c00',COL],'text-halo-color':C.alone,'text-halo-width':1.9}}),
+L('acque-n','fiumi','symbol',{minzoom:12,filter:['has','n'],layout:{'symbol-placement':'line','text-field':['get','n'],'text-font':['Targa medium'],'text-size':14,'symbol-spacing':420},paint:{'text-color':C.acquat,'text-halo-color':n?C.acqua:'#d3e8f8','text-halo-width':1.3}}),
+L('piazze','nomi','symbol',{minzoom:16,filter:['any',['!',['has','q']],['==',['get','q'],0]],layout:{'text-field':['get','n'],'text-font':['Targa semibold'],'text-size':14,'text-max-width':7},paint:{'text-color':C.via,'text-halo-color':C.alone,'text-halo-width':1.7}}),
+...poi.slice(0,3).reverse(),
+L('rioni','nomi','symbol',{minzoom:13.300,maxzoom:15.600,filter:['==',['get','q'],1],layout:{'text-field':['get','n'],'text-font':['Targa medium'],'text-size':14,'text-max-width':7,'text-padding':6},paint:{'text-color':C.quart,'text-halo-color':C.alone,'text-halo-width':1.8,'text-opacity':.85}}),
+L('quartieri','nomi','symbol',{minzoom:10,maxzoom:15.200,filter:['==',['get','q'],2],layout:{'text-field':['get','n'],'text-font':['Targa bold'],'text-size':['interpolate',['linear'],['zoom'],10,11,11.5,14,14,19],'text-max-width':7,'text-padding':4,'text-line-height':1},paint:{'text-color':C.quart,'text-halo-color':C.alone,'text-halo-width':2}})]}};
+const vuoto={type:'FeatureCollection',features:[]};
+let LINEE=[],scelta='';
+
+/* ---- avvio ---- */
+let map,segno,indice,civici,maglia;
+const caricaIndice=()=>indice??=leggi('indice.json?v='+DATI).then(a=>a.map(([n,t,x,y,w,s,q,a])=>t==='linea'?{...luogoLinea(LINEE.find(l=>l.k===a)),w,s,k:' '+norma(n),k2:' metro '+norma(s)}:{n,t,x,y,w,s:t==='via'&&s?'Zona '+s:s,q,k:' '+norma(n),k2:a?' '+norma(a):STAZIONI.has(t)?' '+(t[0]==='m'?'metro ':'')+'stazione '+norma(s||''):''}));
+const caricaCivici=()=>civici??=leggi('civici.json?v='+DATI).then(({o,v})=>{maglia=new Map;for(const n in v){const a=v[n];for(let i=0;i<a.length;i+=3){const k=(a[i+1]/80|0)+'_'+(a[i+2]/80|0);let l=maglia.get(k);l||maglia.set(k,l=[]);l.push(n,a[i],a[i+1],a[i+2])}}return{o,v}});
+const memoria={leggi(){try{return JSON.parse(localStorage.getItem('mappa-napoli-vista'))}catch{return null}},scrivi(v){try{localStorage.setItem('mappa-napoli-vista',JSON.stringify(v))}catch{}}};
+const mostraTutto=(anim=true)=>map.fitBounds(CONF,{padding:{top:78,bottom:40,left:14,right:14},bearing:0,duration:anim?900:0});
+
+const avvia=async(ripresa={})=>{
+  if(!self.maplibregl)return guasto('La mappa non si è caricata. Controlla la connessione e riprova.');
+  try{
+    passo(25,'Traccio il confine del comune');
+    const caratteri=Promise.race([Promise.all([['medium',500],['semibold',600],['bold',700]].map(async([n,w])=>{const f=await new FontFace('Targa '+n,`url(${CARATTERE}${w}-normal.woff2)`,{weight:''+w}).load();document.fonts.add(f);if(w<700)document.fonts.add(await new FontFace('Barlow Semi Condensed',`url(${CARATTERE}${w}-normal.woff2)`,{weight:w===500?'400':'600'}).load())})),new Promise(r=>setTimeout(r,3500))]).catch(()=>{});
+    [COMUNE,ICONE,LINEE]=await Promise.all([leggi('comune.json'),leggi('icone.json'),leggi('linee.json')]);passo(45,'Preparo le vie');await caratteri;passo(60);
+    maplibregl.addProtocol('to',async({url})=>{const [,s,z,x,y]=url.match(/to:\/\/(\w)\/(\d+)\/(\d+)\/(\d+)/),n=`${s}${z}-${x}-${y}`;return{data:ELENCO.has(n)?codifica(await leggi(`t/${ELENCO.get(n)}.json?v=${DATI}`)):new ArrayBuffer(0)}});
+    const v=ripresa.vista||memoria.leggi();
+    map=new maplibregl.Map({container:'mappa',style:stile(scuro()),center:v?.c||[14.243,40.8537],zoom:v?.z||10.500,bearing:v?.b||0,minZoom:10,maxZoom:19.500,maxPitch:0,pitchWithRotate:false,attributionControl:false,maxBounds:[[13.93,40.66],[14.55,41.05]],fadeDuration:150,locale:{'Map.Title':'Mappa di Napoli'}});
+  }catch(e){console.error(e);return guasto('Non riesco ad aprire la mappa su questo dispositivo. Riprova tra poco.')}
+  map.touchPitch.disable();if(!ripresa.vista&&!memoria.leggi())mostraTutto(false);
+  map.on('styleimagemissing',({id})=>{if(TIPI[id]&&!map.hasImage(id)){const c=disegna(id),g=c.getContext('2d');map.addImage(id,g.getImageData(0,0,c.width,c.height),{pixelRatio:3})}});
+  let visti=0;map.on('sourcedata',e=>{if(e.tile&&visti<8)passo(60+ ++visti*5,'Disegno le vie')});
+  const via=()=>{$('avvio').classList.add('via');setTimeout(()=>$('avvio').hidden=true,500)};
+  map.once('idle',via);setTimeout(via,9000);
+  map.on('error',e=>console.warn('mappa:',e.error?.message));
+  map.on('moveend',()=>{const c=map.getCenter();memoria.scrivi({c:[+c.lng.toFixed(5),+c.lat.toFixed(5)],z:+map.getZoom().toFixed(2),b:Math.round(map.getBearing())})});
+  map.on('rotate',()=>{const b=map.getBearing();$('nord').hidden=Math.abs(b)<1;$('nord').firstElementChild.style.transform=`rotate(${-b}deg)`;direzione()});
+  map.on('click',tocca);
+  map.on('dragstart',()=>{if(POS.segue){POS.segue=false;pulsante()}});
+  for(const e of ['touchstart','mousedown'])map.on(e,()=>document.activeElement?.matches('input')&&document.activeElement.blur());
+  const ridisegna=()=>map.setStyle(stile(scuro()),{diff:true});
+  const temaOss=new MutationObserver(ridisegna);temaOss.observe(document.documentElement,{attributeFilter:['data-theme']});
+  matchMedia('(prefers-color-scheme:dark)').addEventListener('change',ridisegna);
+  map.on('styledata',()=>{if(POS.ultima&&POS.stato==='attivo')cerchio()});
+  disegnaCasa();preparaPosizione();self.mappaNapoli=map;
+  if(installata())map.once('idle',()=>setTimeout(scaricaTutto,1500));
+};
+
+/* ---- pannelli: scheda del luogo, indicazioni, risultato ---- */
+const ICL={1:'m1',2:'m2',6:'m6',7:'m7',11:'m11',cu:'cumana',cf:'flegrea',cv:'vesuviana'},icona=k=>ICL[k]||'funicolare';
+const luogoLinea=l=>({n:l.n,t:'linea',ic:icona(l.k),x:(l.q[0]+l.q[2])/2,y:(l.q[1]+l.q[3])/2,q:l.q,linea:l,sotto:l.g});
+const evidenzia=k=>{scelta=k;for(const i of ['linea-scelta-b','linea-scelta'])if(map.getLayer(i))map.setFilter(i,['==',['get','k'],k])};
+const luogoIo=u=>({n:'La mia posizione',t:'io',x:u.x,y:u.y});
+const quota=()=>{const e=['scheda','rotta'].map($).find(e=>!e.hidden);document.documentElement.style.setProperty('--alza',e?e.offsetHeight+6+'px':'0px');$('fonti').classList.toggle('su',!!e)};
+const osservaPannelli=new ResizeObserver(quota);osservaPannelli.observe($('scheda'));osservaPannelli.observe($('rotta'));
+/* il tasto Indietro del telefono chiude il pannello invece dell'app */
+if(history.state?.p)history.replaceState(null,'');
+const entra=()=>{if(!history.state?.p)history.pushState({p:1},'')};
+const chiudiTutto=()=>{chiudi();chiudiTratta()};
+const indietro=()=>history.state?.p?history.back():chiudiTutto();
+addEventListener('popstate',chiudiTutto);
+
+let aperto=null;
+const apri=(l,vola=true)=>{
+  if(casa&&l.t!=='casa'&&l.n===casa.n)l={...l,...luogoCasa()};
+  aperto=l;entra();
+  $('s-icona').src=figura(l.ic||l.t);evidenzia(l.linea?.k||'');
+  $('s-azioni').hidden=!!l.linea;$('s-staz').hidden=!l.linea;
+  if(l.linea){$('s-staz').replaceChildren(...l.linea.s.map(([n,x,y])=>{const li=document.createElement('li'),b=document.createElement('button');b.type='button';b.textContent=n;b.onclick=()=>apri({n,t:icona(l.linea.k),x,y,sotto:sotto(icona(l.linea.k),l.linea.n)});li.append(b);return li}));$('s-staz').scrollTop=0}
+$('s-nome').textContent=l.n;$('s-sotto').textContent=l.sotto;
+  const b=$('s-casa');b.hidden=!['casa','civico','punto'].includes(l.t);b.lastElementChild.textContent=l.t==='casa'?'Rimuovi casa':casa?'Imposta come casa':'Salva come casa';
+  $('scheda').hidden=false;quota();
+  segno?.remove();segno=null;const area=l.q&&l.q[2]-l.q[0]+l.q[3]-l.q[1]>.0004;
+  if(l.t!=='quartiere'&&l.t!=='casa'&&!area)segno=new maplibregl.Marker({color:'#d5001c'}).setLngLat([l.x,l.y]).addTo(map);
+  if(vola){if(POS.segue){POS.segue=false;pulsante()}
+    if(area)map.fitBounds(l.q,{padding:{top:90,left:40,right:40,bottom:$('scheda').offsetHeight+40},maxZoom:17.2,duration:900});
+    else map.flyTo({center:[l.x,l.y],zoom:l.t==='quartiere'?14:STAZIONI.has(l.t)?Math.max(map.getZoom(),16):Math.max(map.getZoom(),l.t==='parco'?15.500:17.2),offset:[0,-50],duration:1100})}
+};
+const chiudi=()=>{$('scheda').hidden=true;if(map)evidenzia('');aperto=null;quota();segno?.remove();segno=null};
+$('chiudi').onclick=indietro;
+const STAZIONI=new Set(['m1','m2','m6','m7','m11','funicolare','cumana','flegrea','vesuviana']);
+const sotto=(t,a)=>STAZIONI.has(t)?(t==='funicolare'?a:TIPI[t][0]+(a?' · '+a:'')):TIPI[t][0]+(a?t==='via'||t==='fermata'?', '+a:` · vicino a ${a}`:'');
+const civicoVicino=(c,x,y,max)=>{const px=(x-c.o[0])*1e5,py=(y-c.o[1])*1e5,i=px/80|0,j=py/80|0;let m=null,d0=max;
+  for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++){const l=maglia.get(a+'_'+b)||[];for(let h=0;h<l.length;h+=4){const d=Math.hypot((l[h+2]-px)*.842,(l[h+3]-py)*1.111);if(d<d0){d0=d;m=l.slice(h,h+4)}}}
+  return m&&{n:m[0]+' '+m[1],via:m[0],t:'civico',x:c.o[0]+m[2]/1e5,y:c.o[1]+m[3]/1e5}};
+/* il luogo sotto il dito: un simbolo della mappa, il civico più vicino o il punto stesso */
+const luogoIn=async(e,soloLuoghi,senzaLinee)=>{
+  const {x,y}=e.point,{lng,lat}=e.lngLat,f=map.queryRenderedFeatures([[x-9,y-9],[x+9,y+9]],{layers:[1,2,3,4,5,6,7].map(w=>'luoghi'+w).filter(i=>map.getLayer(i))})[0];
+  if(f){const [a,b]=f.geometry.coordinates,p=f.properties;return{n:p.n,t:p.k,x:a,y:b,sotto:sotto(p.k,p.a)}}
+  if(!senzaLinee&&map.getZoom()<15){const g=map.queryRenderedFeatures([[x-8,y-8],[x+8,y+8]],{layers:['linee']})[0],l=g&&LINEE.find(l=>l.k===g.properties.k);if(l)return luogoLinea(l)}
+  if(soloLuoghi)return null;
+  const c=await caricaCivici().catch(()=>null),m=c&&civicoVicino(c,lng,lat,70);
+  return m?{...m,sotto:'Civico più vicino al punto toccato'}:{n:'Punto sulla mappa',t:'punto',x:lng,y:lat,sotto:c?'Nessun numero civico qui vicino':'Indirizzo non disponibile senza connessione'}};
+async function tocca(e){
+  const {lng,lat}=e.lngLat;
+  if(!$('tratta').hidden){                           // indicazioni aperte: il tocco riempie il campo scelto o quello vuoto
+    const k=TR.tocco||(!TR.da?'da':!TR.a?'a':null);if(!k)return;
+    if(!dentro(lng,lat))return avvisa('Questa mappa copre solo il comune di Napoli.',3000);
+    return imposta(k,await luogoIn(e,false,true))}
+  if(!dentro(lng,lat))return $('scheda').hidden?avvisa('Questa mappa copre solo il comune di Napoli.',3000):indietro();
+  const l=await luogoIn(e,map.getZoom()<14.500);
+  if(l)apri(l,false);else if(!$('scheda').hidden)indietro();
+}
+
+/* ---- casa: resta soltanto nella memoria di questo telefono ---- */
+const CHIAVE_CASA='mappa-napoli-casa';
+let casa=null,casaSegno;
+try{const c=JSON.parse(localStorage.getItem(CHIAVE_CASA));if(c&&Number.isFinite(c.x)&&Number.isFinite(c.y))casa=c}catch{}
+const luogoCasa=()=>({n:'Casa',t:'casa',x:casa.x,y:casa.y,sotto:casa.n});
+const disegnaCasa=()=>{casaSegno?.remove();casaSegno=null;if(!casa)return;
+  const b=document.createElement('button');b.type='button';b.className='casa';b.setAttribute('aria-label','Casa, '+casa.n);const i=new Image;i.alt='';i.src=figura('casa');b.append(i);
+  b.onclick=e=>{e.stopPropagation();if($('tratta').hidden)apri(luogoCasa(),false);else{const k=TR.tocco||(!TR.da?'da':!TR.a?'a':null);if(k)imposta(k,luogoCasa())}};
+  casaSegno=new maplibregl.Marker({element:b}).setLngLat([casa.x,casa.y]).addTo(map)};
+const mettiCasa=c=>{casa=c;let ok=true;try{c?localStorage.setItem(CHIAVE_CASA,JSON.stringify(c)):localStorage.removeItem(CHIAVE_CASA)}catch{ok=false}disegnaCasa();if(c)navigator.storage?.persist?.().catch(()=>{});return ok};
+const salvaCasa=l=>{const prima=casa,ok=mettiCasa({n:l.n,x:l.x,y:l.y});apri(luogoCasa(),false);
+  avvisa(!ok?'Casa impostata solo per ora: il browser non permette di salvarla.':prima?'Casa aggiornata.':'Casa salvata su questo telefono.',6000,prima&&['Annulla',()=>{mettiCasa(prima);apri(luogoCasa(),false)}])};
+$('s-casa').onclick=()=>{if(aperto.t!=='casa')return salvaCasa(aperto);
+  const prima=casa;mettiCasa(null);indietro();avvisa('Casa rimossa.',6000,['Annulla',()=>{mettiCasa(prima);apri(luogoCasa(),false)}])};
+
+/* numero esatto, poi lo stesso numero con o senza barra ("18" quando esiste solo 18/A), poi il più vicino sullo stesso lato della via */
+const trovaCivico=(a,num)=>{const n=parseInt(num);let i=a.indexOf(num);if(i<0)i=a.indexOf(''+n);if(i>=0)return{a,i};
+  let m=-1,d0=13;for(let j=0;j<a.length;j+=3){const k=parseInt(a[j]);if(k===n)return{a,i:j,gruppo:true};const d=Math.abs(k-n);if(d%2===0&&d<d0){d0=d;m=j}}return m<0?null:{a,i:m,vicino:true}};
+
+/* ---- ricerca, comune alla barra in alto e ai campi delle indicazioni ---- */
+const cercaLuoghi=async(q,soloVie,senzaLinee)=>{
+  const s=norma(q),ind=await caricaIndice();
+  const mm=q.trim().match(/^(.*\D)[\s,]+(\d+\s*\/?\s*[a-z]{0,3})$/i),num=mm&&mm[2].replace(/\s/g,'').toUpperCase().replace(/^(\d+)\/?([A-Z]+)$/,'$1/$2');
+  const cc=map.getCenter(),qui=POS.stato==='attivo'?[POS.ultima.x,POS.ultima.y]:[cc.lng,cc.lat];
+  const cerca=(p,solo)=>{const r=[];for(const l of ind){if(solo&&l.t!=='via'||senzaLinee&&l.t==='linea')continue;let v=0;for(const w of p){const i=l.k.indexOf(' '+w);if(i<0){if(l.k2&&l.k2.includes(' '+w)){v+=1;continue}v=-1;break}v+=l.k.length===i+w.length+1||l.k[i+w.length+1]===' '?2:0}
+    if(v<0)continue;r.push([v*3+(l.k===' '+p.join(' ')?9:0)+(l.t==='linea'||l.t==='quartiere'?6:l.t==='via'?3:0)-l.w*.9-(l.t==='fermata'?6:0)-Math.min(6,metri(qui,[l.x,l.y])/1500)-l.k.length*.03,l])}return r.sort((a,b)=>b[0]-a[0]).map(a=>a[1])};
+  let out=[];
+  if(num){const vie=cerca(norma(mm[1]).split(' '),true).slice(0,6),c=vie.length?await caricaCivici().catch(()=>null):null;
+    if(c)for(const l of vie){const t=trovaCivico(c.v[l.n]||[],num);if(t){const x=c.o[0]+t.a[t.i+1]/1e5,y=c.o[1]+t.a[t.i+2]/1e5;out.push({n:l.n+' '+(t.vicino||t.gruppo?num:t.a[t.i]),t:'civico',x,y,s:t.vicino?`Posizione approssimata, accanto al ${t.a[t.i]}`:zona(ind,x,y)})}}
+    if(!out.length)out=vie.map(l=>({...l,nota:`Civico ${num} non trovato`}))}
+  out=[...out,...cerca(s.split(' '),soloVie)];
+  if(casa&&!soloVie&&'casa'.startsWith(s))out.unshift(luogoCasa());
+  return out.slice(0,14)};
+const completa=l=>l.sotto?l:{...l,sotto:l.t==='via'||l.t==='civico'?(l.nota?l.nota+'. ':'')+(l.s||'Napoli'):sotto(l.t,l.s)};
+/* collega un campo di testo al suo elenco: consigli() quando è vuoto, scegli(l) quando si tocca una riga */
+const collega=(inp,ul,{consigli,scegli,soloVie=()=>false,senzaLinee=false,vuoto=()=>{}})=>{
+  let giro=0,trovati=[],attesa;
+  const testo=l=>l.nota||(STAZIONI.has(l.t)?sotto(l.t,l.s):l.t==='casa'||l.t==='io'||l.t==='mappa'||l.t==='installa'||l.t==='linea'?l.sotto||'':l.t==='via'||l.t==='civico'?l.s||'Napoli':TIPI[l.t][0]+(l.s?', '+l.s:''));
+  const mostra=(l,nulla)=>{trovati=l;ul.hidden=!l.length&&!nulla;if(!l.length){ul.replaceChildren(Object.assign(document.createElement('li'),{className:'nulla',textContent:nulla||''}));return}
+    ul.replaceChildren(...l.map(r=>{const li=document.createElement('li'),b=document.createElement('button'),im=new Image,n=document.createElement('b'),p=document.createElement('small');im.alt='';im.src=figura(r.ic||r.t);n.textContent=r.n;p.textContent=testo(r);b.type='button';b.append(im,n,p);b.onclick=()=>prendi(r);li.append(b);return li}));ul.scrollTop=0};
+  const prendi=r=>{if(!r)return;chiudiEsiti();inp.blur();r.fai?r.fai():scegli(completa(r))};
+  const chiudiEsiti=()=>{giro++;clearTimeout(attesa);ul.hidden=true};
+  const aggiorna=async()=>{const io=++giro,q=inp.value;if(norma(q).length<2)return mostra(q?[]:consigli());
+    try{const l=await cercaLuoghi(q,soloVie(),senzaLinee);if(io===giro&&document.activeElement===inp)mostra(l,'Nessun risultato nel comune di Napoli.')}catch(e){console.warn(e);indice=undefined;if(io===giro)mostra([],'Ricerca non disponibile: controlla la connessione.')}};
+  inp.addEventListener('input',()=>{vuoto();clearTimeout(attesa);attesa=setTimeout(aggiorna,130)});
+  inp.addEventListener('focus',()=>{caricaIndice().catch(()=>indice=undefined);inp.select();if(inp.dataset.scelto===inp.value&&inp.value)mostra(consigli());else aggiorna()});
+  inp.addEventListener('keydown',e=>{if(e.key==='Escape'){chiudiEsiti();inp.blur()}if(e.key==='ArrowDown'){e.preventDefault();ul.querySelector('button')?.focus()}
+    if(e.key==='Enter'){e.preventDefault();clearTimeout(attesa);Promise.resolve(aggiorna()).then(()=>prendi(trovati[0]))}});
+  ul.addEventListener('keydown',e=>{const l=e.target.closest('li');if(e.key==='ArrowDown'){e.preventDefault();l?.nextElementSibling?.firstChild.focus()}if(e.key==='ArrowUp'){e.preventDefault();(l?.previousElementSibling?.firstChild||inp).focus()}});
+  return{chiudiEsiti,aggiorna,mostra}};
+
+let cercoCasa=false;
+const modoCasa=si=>{cercoCasa=si;$('q').placeholder=si?'Il tuo indirizzo, con il civico':'Cerca via, civico o luogo'};
+const barra=()=>{const v=!!$('q').value;$('pulisci').hidden=!v&&!cercoCasa;$('verso').hidden=v||cercoCasa};
+const Q=collega($('q'),$('esiti'),{vuoto:barra,soloVie:()=>cercoCasa,
+  consigli:()=>cercoCasa?[]:[casa?luogoCasa():{t:'casa',n:'Imposta casa',sotto:'Cerca il tuo indirizzo e salvalo',fai(){modoCasa(true);$('q').value='';barra();$('q').focus()}},{t:'linea',ic:'m1',n:'Metro, funicolari e Cumana',sotto:'Tutte le linee con le stazioni',fai(){Q.mostra(LINEE.map(luogoLinea))}},...(installabile()?[{t:'installa',n:'Installa l’app',sotto:'Sulla schermata Home, anche senza rete',fai:installa}]:[])],
+  scegli:l=>{
+    if(cercoCasa){if(l.nota){modoCasa(false);$('q').value='';barra();apri(l);return avvisa('Questo civico non è nei dati: tocca casa tua sulla mappa, poi «Salva come casa».',9000)}
+      if(l.t==='via'){$('q').value=l.n+' ';barra();avvisa('Aggiungi il numero civico.',3000);return $('q').focus()}
+      modoCasa(false);$('q').value='';barra();salvaCasa(l);return map.flyTo({center:[l.x,l.y],zoom:17.2,offset:[0,-50],duration:1100})}
+    $('q').value=l.t==='casa'?'':l.n;$('q').dataset.scelto=$('q').value;barra();apri(l)}});
+$('cerca').addEventListener('submit',e=>e.preventDefault());
+$('pulisci').onclick=()=>{const c=cercoCasa&&!$('q').value;if(cercoCasa&&c)modoCasa(false);$('q').value='';barra();if(!$('scheda').hidden)indietro();c?Q.chiudiEsiti():$('q').focus()};
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#cerca')){Q.chiudiEsiti();if(cercoCasa&&!$('q').value){modoCasa(false);barra()}}if(!e.target.closest('#tratta')){D.chiudiEsiti();A.chiudiEsiti()}});
+
+/* ---- indicazioni: percorsi di OSRM su dati OpenStreetMap, server FOSSGIS (una richiesta per volta) ---- */
+const TR={da:null,a:null,tocco:null,modo:'piedi',geo:null,passi:[],capi:[],ferma:null,salvati:new Map};
+try{const m=localStorage.getItem('mappa-napoli-mezzo');if(['piedi','bici','auto'].includes(m))TR.modo=m}catch{}
+const SERVER={piedi:'routed-foot',bici:'routed-bike',auto:'routed-car'};
+const campoTesto=k=>{$(k).value=$(k).dataset.scelto=TR[k]?.n||''};
+const segnaModo=()=>document.querySelectorAll('#modi button').forEach(b=>b.setAttribute('aria-checked',b.dataset.m===TR.modo));
+const imposta=(k,l)=>{TR[k]=l;TR.tocco=null;campoTesto(k);$(k).blur();if(TR.da&&TR.a)return calcola();svuotaRotta();
+  const v=TR.da?'a':'da';if(l)setTimeout(()=>$(v).focus(),0)};
+const usaPosizione=async k=>{$(k).value='Cerco la posizione…';try{const l=await posizioneOra();imposta(k,l)}catch(e){campoTesto(k);avvisa(e.perche||'Posizione non trovata: riprova o scegli un indirizzo.')}};
+const consigliPer=k=>()=>{const altro=TR[k==='da'?'a':'da'];return[
+  ...(POS.stato!=='bloccato'&&altro?.t!=='io'?[{t:'io',n:'La mia posizione',sotto:POS.stato==='fuori'?'Sei fuori dal comune di Napoli':'',fai:()=>usaPosizione(k)}]:[]),
+  ...(casa&&altro?.t!=='casa'?[luogoCasa()]:[]),
+  {t:'mappa',n:'Scegli sulla mappa',sotto:'',fai(){TR.tocco=k;campoTesto(k);avvisa(k==='da'?'Tocca il punto di partenza.':'Tocca la destinazione.',4000)}}]};
+const D=collega($('da'),$('esiti-t'),{senzaLinee:true,consigli:consigliPer('da'),scegli:l=>imposta('da',l)}),A=collega($('a'),$('esiti-t'),{senzaLinee:true,consigli:consigliPer('a'),scegli:l=>imposta('a',l)});
+for(const k of ['da','a'])$(k).addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==$(k)&&!document.activeElement?.closest?.('#esiti-t')&&$(k).value!=='Cerco la posizione…')campoTesto(k)},250));
+const apriTratta=(a=null,da=null)=>{
+  chiudi();Q.chiudiEsiti();entra();TR.a=a;TR.da=da;TR.tocco=null;segnaModo();$('cerca').hidden=true;$('tratta').hidden=false;campoTesto('a');campoTesto('da');
+  if(POS.segue){POS.segue=false;pulsante()}
+  if(TR.da&&TR.a)return calcola();
+  if(a&&a.t!=='io'){                                 // partenza più probabile, senza chiedere permessi non ancora dati
+    if(POS.stato==='attivo'||POS.concessa&&POS.stato!=='fuori')return usaPosizione('da');
+    if(casa&&a.t!=='casa')return imposta('da',luogoCasa())}
+  $(a?'da':'a').focus()};
+const svuotaRotta=()=>{TR.ferma?.abort();TR.geo=null;TR.passi=[];TR.capi.forEach(m=>m.remove());TR.capi=[];map?.getSource('percorso')?.setData(vuoto);$('rotta').hidden=true;$('passi').hidden=true;$('r-passi').setAttribute('aria-expanded',false);quota()};
+const chiudiTratta=()=>{if($('tratta').hidden)return;svuotaRotta();TR.da=TR.a=TR.tocco=null;D.chiudiEsiti();$('tratta').hidden=true;$('cerca').hidden=false;$('q').value='';barra()};
+$('verso').onclick=()=>apriTratta();$('vai').onclick=()=>apriTratta(aperto);$('t-chiudi').onclick=indietro;
+$('scambia').onclick=()=>{[TR.da,TR.a]=[TR.a,TR.da];campoTesto('da');campoTesto('a');if(TR.da&&TR.a)calcola()};
+$('modi').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.m===TR.modo)return;TR.modo=b.dataset.m;segnaModo();try{localStorage.setItem('mappa-napoli-mezzo',TR.modo)}catch{}if(TR.da&&TR.a)calcola()};
+
+const angolo=(da,a)=>((a-da+540)%360)-180;
+const lungo=s=>s>=995?(s/1000).toFixed(s<9950?1:0).replace('.',',')+' km':Math.max(10,Math.round(s/10)*10)+' m';
+const tempo=s=>{const m=Math.max(1,Math.round(s/60));return m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+String(m%60).padStart(2,'0')+' min':'')};
+/* OSRM elenca ogni pezzetto di marciapiede: si uniscono i tratti minimi e quelli dritti sulla stessa via, e ai tratti senza nome si dà la via dei civici accanto */
+const riassumi=(passi,modo,civ)=>{
+  const breve=modo==='auto'?0:modo==='bici'?15:28,out=[];let prima=null;
+  const accanto=g=>{if(!civ)return'';const v={};let n=0;for(let i=1;i<g.length;i++){const d=metri(g[i-1],g[i]),k=Math.max(1,Math.round(d/18));for(let j=0;j<k;j++){n++;const t=j/k,c=civicoVicino(civ,g[i-1][0]+(g[i][0]-g[i-1][0])*t,g[i-1][1]+(g[i][1]-g[i-1][1])*t,32);if(c)v[c.via]=(v[c.via]||0)+1}}
+    const [m]=Object.entries(v).sort((a,b)=>b[1]-a[1]);return m&&m[1]>=n*.5?m[0]:''};
+  /* direzione media su 30 m di percorso prima e dopo la svolta: su due metri di marciapiede ingannerebbe */
+  const linea=[],inizi=[];let tot=0;for(const s of passi){inizi.push(tot);for(const c of s.geometry.coordinates){const u=linea.at(-1);if(u)tot+=metri(u.c,c);linea.push({c,q:tot})}inizi[inizi.length-1]=linea[linea.length-s.geometry.coordinates.length].q}
+  const punto=q=>{q=Math.max(0,Math.min(tot,q));let i=linea.findIndex(p=>p.q>=q);if(i<1)return linea[0].c;const a=linea[i-1],b=linea[i],t=b.q>a.q?(q-a.q)/(b.q-a.q):0;return[a.c[0]+(b.c[0]-a.c[0])*t,a.c[1]+(b.c[1]-a.c[1])*t]};
+  const verso=(q1,q2)=>{const a=punto(q1),b=punto(q2);return Math.atan2((b[0]-a[0])*84205,(b[1]-a[1])*111050)*180/Math.PI};
+  let salto=null;
+  for(const [k,s] of passi.entries()){const m=s.maneuver,fine=m.type==='arrive',speciale=/round|rotary|ramp|fork|merge/.test(m.type);
+    if(m.type.startsWith('exit ')){if(out.length)out.at(-1).d+=s.distance;continue}
+    if(!fine&&s.distance<breve&&!speciale){prima??=m.bearing_before;salto??=inizi[k];if(out.length)out.at(-1).d+=s.distance;continue}
+    const g=s.geometry.coordinates,nome=s.name||s.ref||'',p={tipo:m.type,uscita:m.exit,nome,lungo:nome||fine?'':accanto(g),d:s.distance,x:m.location[0],y:m.location[1],ang:0,mod:m.modifier};
+    const ult=out.at(-1);
+    if(!ult&&!fine)p.tipo='depart';
+    if(ult&&!fine){const q=salto??inizi[k];p.ang=modo==='auto'?angolo(prima??m.bearing_before,m.bearing_after):angolo(verso(q-30,q),verso(inizi[k],inizi[k]+30));
+      const vN=ult.nome||ult.lungo,vP=p.nome||p.lungo;if(!speciale&&(Math.abs(p.ang)<40&&(vN===vP||!vP)||vN&&vN===vP&&modo!=='auto'&&Math.abs(p.ang)<150)){ult.d+=p.d;prima=salto=null;continue}}
+    prima=salto=null;out.push(p)}
+  return out};
+const svolta=p=>{const a=p.ang,m=Math.abs(a),lato=a<0?'sinistra':'destra',via=p.nome||p.lungo,su=p.nome?' su '+p.nome:p.lungo?' lungo '+p.lungo:'',inn=p.nome?' in '+p.nome:p.lungo?' lungo '+p.lungo:'',mano=/left/.test(p.mod)?'sinistra':/right/.test(p.mod)?'destra':'';
+  switch(p.tipo){case'depart':return via?'Parti'+su:'Parti';case'arrive':return'Arrivo: '+TR.a.n;
+    case'roundabout':case'rotary':return p.uscita?`Alla rotonda prendi la ${p.uscita}ª uscita${su}`:'Attraversa la rotonda'+su;
+    case'fork':return mano?`Al bivio tieni la ${mano}${su}`:'Al bivio prosegui dritto'+su;
+    case'on ramp':return'Prendi la rampa'+(mano?' a '+mano:'')+su;case'off ramp':return'Prendi l’uscita'+(mano?' a '+mano:'')+su;case'merge':return'Immettiti'+su}
+  if(m>160)return'Torna indietro'+su;if(m<28)return(p.tipo==='new name'?'Continua':'Prosegui dritto')+su;
+  return(p.tipo==='end of road'?'In fondo gira ':'Gira ')+(m<55?'leggermente a '+lato:m>130?'stretto a '+lato:'a '+lato)+inn};
+const freccia=p=>p.tipo==='arrive'?'<path d="M7 21V4h10l-2 3.500L17 11H7"/>':p.tipo==='depart'?'<circle cx="12" cy="12" r="5"/>':/round|rotary/.test(p.tipo)?'<path d="M12 21v-5"/><circle cx="12" cy="11" r="5"/><path d="M16 7l3-3M15 4h4v4"/>':`<g transform="rotate(${/fork|ramp|merge/.test(p.tipo)?(/left/.test(p.mod)?-45:/right/.test(p.mod)?45:0):Math.abs(p.ang)<28?0:Math.round(p.ang/45)*45} 12 12)"><path d="M12 20V5M6.500 10.500 12 5l5.500 5.500"/></g>`;
+
+const chiediPercorso=async()=>{const k=[TR.modo,TR.da.x,TR.da.y,TR.a.x,TR.a.y].map(v=>v.toFixed?.(5)??v).join();if(TR.salvati.has(k))return TR.salvati.get(k);
+  TR.ferma=new AbortController;const c=TR.ferma,limite=setTimeout(()=>c.abort('tempo'),15000);
+  try{const [r,civ]=await Promise.all([fetch(`https://routing.openstreetmap.de/${SERVER[TR.modo]}/route/v1/driving/${TR.da.x.toFixed(6)},${TR.da.y.toFixed(6)};${TR.a.x.toFixed(6)},${TR.a.y.toFixed(6)}?overview=full&geometries=geojson&steps=true`,{signal:c.signal}).then(async r=>({ok:r.ok,j:await r.json().catch(()=>({}))})),caricaCivici().catch(()=>null)]);
+    if(r.j.code==='NoRoute'||r.j.code==='NoSegment')throw{perche:'Nessun percorso con questo mezzo.'};if(r.j.code!=='Ok'||!r.j.routes?.length)throw{perche:'Il servizio dei percorsi non risponde. Riprova tra poco.'};
+    const v=r.j.routes[0],p={g:v.geometry.coordinates,s:v.duration,d:v.distance,passi:riassumi(v.legs.flatMap(l=>l.steps),TR.modo,civ)};TR.salvati.set(k,p);return p}finally{clearTimeout(limite)}};
+let conto=0;
+async function calcola(){
+  const n=++conto;svuotaRotta();
+  if(metri([TR.da.x,TR.da.y],[TR.a.x,TR.a.y])<12)return avvisa('Partenza e destinazione coincidono.');
+  $('rotta').hidden=false;$('r-tempo').textContent='Calcolo il percorso…';$('r-dati').textContent='';$('r-nota').hidden=true;$('r-passi').hidden=true;$('r-riprova').hidden=true;
+  $('r-mezzi').href=`https://www.google.com/maps/dir/?api=1&origin=${TR.da.y.toFixed(5)},${TR.da.x.toFixed(5)}&destination=${TR.a.y.toFixed(5)},${TR.a.x.toFixed(5)}&travelmode=transit`;quota();
+  let p;try{p=await chiediPercorso()}catch(e){if(n!==conto||$('tratta').hidden)return;$('r-tempo').textContent='Percorso non disponibile';$('r-dati').textContent=e?.perche||'Controlla la connessione: il servizio dei percorsi non risponde.';$('r-riprova').hidden=false;return quota()}
+  if(n!==conto||$('tratta').hidden)return;
+  const arrivo=new Date(Date.now()+p.s*1000).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
+  $('r-tempo').textContent=tempo(p.s);$('r-dati').textContent=`${lungo(p.d)} · arrivo alle ${arrivo}`;
+  let via=0;for(let i=1;i<p.g.length;i++)if(!dentro(...p.g[i]))via+=metri(p.g[i-1],p.g[i]);
+  const note=[TR.modo==='auto'&&'Tempo calcolato senza traffico.',via>80&&'Una parte del percorso esce dal comune di Napoli.'].filter(Boolean);$('r-nota').textContent=note.join(' ');$('r-nota').hidden=!note.length;
+  TR.passi=p.passi;$('r-passi').hidden=false;
+  $('passi').replaceChildren(...p.passi.map(s=>{const li=document.createElement('li'),b=document.createElement('button'),t=document.createElement('span'),d=document.createElement('small');b.type='button';b.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${freccia(s)}</svg>`;t.textContent=svolta(s);d.textContent=s.tipo==='arrive'?'':lungo(s.d);b.append(t,d);b.onclick=()=>map.flyTo({center:[s.x,s.y],zoom:Math.max(map.getZoom(),17.2),offset:[0,($('tratta').offsetHeight-$('rotta').offsetHeight)/2],duration:700});li.append(b);return li}));
+  const linea=[[TR.da.x,TR.da.y],...p.g,[TR.a.x,TR.a.y]];
+  TR.geo={type:'Feature',properties:{m:TR.modo},geometry:{type:'LineString',coordinates:p.g}};map.getSource('percorso')?.setData(TR.geo);
+  const inizio=document.createElement('div');inizio.className='inizio';
+  TR.capi=[...(TR.da.t==='io'||TR.da.t==='casa'?[]:[new maplibregl.Marker({element:inizio}).setLngLat([TR.da.x,TR.da.y])]),...(TR.a.t==='io'||TR.a.t==='casa'?[]:[new maplibregl.Marker({color:'#d5001c'}).setLngLat([TR.a.x,TR.a.y])])];TR.capi.forEach(m=>m.addTo(map));
+  quota();const b=linea.reduce((b,c)=>b.extend(c),new maplibregl.LngLatBounds(linea[0],linea[0])),largo=innerWidth>=760;
+  map.fitBounds(b,{padding:largo?{top:60,bottom:60,left:480,right:70}:{top:$('tratta').offsetHeight+44,bottom:$('rotta').offsetHeight+36,left:44,right:44},maxZoom:17,bearing:0,duration:900});
+}
+$('r-riprova').onclick=calcola;
+$('r-passi').onclick=()=>{const v=$('passi').hidden;$('passi').hidden=!v;$('r-passi').setAttribute('aria-expanded',v);quota()};
+
+/* ---- installazione e uso senza rete ---- */
+let invito=null;
+const installata=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const iOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
+const installabile=()=>!installata()&&(!!invito||iOS);
+const mostraInstalla=()=>{$('installa').hidden=!installabile();$('i-installa').hidden=!installabile()};
+const installa=async()=>{if($('info').open)$('info').close();if(!invito)return avvisa('In Safari tocca Condividi, poi «Aggiungi alla schermata Home».',8000);
+  const e=invito;invito=null;e.prompt();await e.userChoice.catch(()=>{});mostraInstalla()};
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();invito=e;mostraInstalla()});
+addEventListener('appinstalled',()=>{invito=null;mostraInstalla();scaricaTutto()});
+$('installa').onclick=$('i-installa').onclick=installa;
+const scaricaTutto=async()=>{if(!navigator.serviceWorker||navigator.connection?.saveData)return;const r=await navigator.serviceWorker.ready;
+  r.active?.postMessage({scarica:['indice','civici',...[...ELENCO.values()].map(i=>'t/'+i)].map(f=>`${f}.json?v=${DATI}`)})};
+if('serviceWorker'in navigator&&isSecureContext){
+  navigator.serviceWorker.register('sw.js').catch(e=>console.warn('sw:',e.message));
+  navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.offline&&e.data.nuovi>20)avvisa('Mappa salvata: ora si apre anche senza rete.')});
+  const prima=!navigator.serviceWorker.controller;let gia=false;    // versione nuova: si ricarica, ma non alla prima visita
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(prima||gia||!$('tratta').hidden)return;gia=true;location.reload()});
+}
+
+/* ---- posizione in tempo reale: attiva soltanto dentro il confine comunale ---- */
+const POS={fonte:null,stato:'spento',segue:false,ultima:null,id:null,vuole:false,concessa:false,quieto:false};
+const PERCHE={bloccato:'Qui la posizione non è concessa. Apri la pagina direttamente in Chrome o Safari.',negato:'Posizione non autorizzata: consentila nelle impostazioni del browser e riprova.',fuori:'Sei fuori dal comune di Napoli: la posizione qui non è disponibile.'};
+const pulsante=()=>{const b=$('posizione'),s=POS.stato,off=s in PERCHE;b.dataset.stato=s==='attivo'?(POS.segue?'attivo':'libero'):s;b.setAttribute('aria-disabled',off);b.setAttribute('aria-pressed',s==='attivo');
+  b.setAttribute('aria-label',off?'Posizione non disponibile':s==='cerco'?'Cerco la tua posizione':s==='attivo'?(POS.segue?'Spegni la posizione':'Centra sulla mia posizione'):'Mostra la mia posizione')};
+const stato=s=>{POS.stato=s;pulsante()};
+let io,ioEl;
+const direzione=()=>{if(ioEl&&POS.ultima?.dir!=null)ioEl.style.setProperty('--dir',POS.ultima.dir-map.getBearing()+'deg')};
+const cerchio=()=>{const {x,y,r}=POS.ultima,p=[];for(let i=0;i<=48;i++){const a=i/48*2*Math.PI;p.push([x+Math.cos(a)*r/84205,y+Math.sin(a)*r/111050])}map.getSource('raggio')?.setData({type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[p]}})};
+const togli=()=>{io?.remove();io=null;map.getSource('raggio')?.setData(vuoto)};
+const arrivata=(x,y,r,dir)=>{
+  if(!dentro(x,y)){const prima=POS.stato;togli();POS.segue=false;POS.ultima=null;stato('fuori');if(prima!=='fuori'&&POS.vuole)avvisa(PERCHE.fuori);return}
+  if(!POS.vuole){if(POS.stato!=='spento')stato('spento');return}
+  const primo=POS.stato!=='attivo';if(primo)$('avviso').hidden=true;POS.ultima={x,y,r:Math.min(r||15,3000),dir};
+  if(!io){ioEl=document.createElement('div');ioEl.className='io';ioEl.append(document.createElement('i'));io=new maplibregl.Marker({element:ioEl}).setLngLat([x,y]).addTo(map)}else io.setLngLat([x,y]);
+  dir!=null?ioEl.dataset.dir='':delete ioEl.dataset.dir;direzione();cerchio();
+  if(primo&&POS.quieto)POS.quieto=false;else if(primo){POS.segue=true;map.flyTo({center:[x,y],zoom:Math.max(map.getZoom(),16.200),duration:1200});if(r>500)avvisa('Posizione approssimativa: il GPS non è ancora preciso.')}
+  else if(POS.segue&&!map.isMoving())map.easeTo({center:[x,y],duration:700});
+  stato('attivo')};
+const ferma=()=>{$('avviso').hidden=true;POS.vuole=false;POS.segue=false;if(POS.id!=null){navigator.geolocation.clearWatch(POS.id);POS.id=null}togli();stato('spento')};
+const guarda=()=>{if(POS.id!=null)return;POS.id=navigator.geolocation.watchPosition(p=>arrivata(p.coords.longitude,p.coords.latitude,p.coords.accuracy,p.coords.speed>.7&&Number.isFinite(p.coords.heading)?p.coords.heading:null),
+  e=>{if(e.code===1){navigator.geolocation.clearWatch(POS.id);POS.id=null;togli();const c=POS.vuole;POS.vuole=false;stato(consentita()===false?'bloccato':'negato');if(c)avvisa(PERCHE[POS.stato])}
+      else if(POS.stato==='cerco')avvisa('Segnale GPS debole: continuo a cercare.')},{enableHighAccuracy:true,maximumAge:2000,timeout:20000})};
+const consentita=()=>{if(!navigator.geolocation||!isSecureContext)return false;const p=document.permissionsPolicy||document.featurePolicy;try{return p?.allowsFeature?p.allowsFeature('geolocation'):undefined}catch{return undefined}};
+async function preparaPosizione(){
+  const c=consentita();
+  if(c!==false){POS.fonte='browser';stato('spento');try{const p=await navigator.permissions.query({name:'geolocation'}),su=()=>{POS.concessa=p.state==='granted';if(p.state==='granted')guarda();else if(p.state==='denied'&&!(POS.stato==='attivo'))stato('negato');else if(POS.stato==='negato')stato('spento')};su();p.onchange=su}catch{}return}
+  stato('bloccato');
+}
+/* per le indicazioni: la posizione di adesso, e da lì in poi il punto blu resta acceso senza spostare la mappa */
+const posizioneOra=()=>POS.stato==='attivo'?Promise.resolve(luogoIo(POS.ultima)):new Promise((ok,no)=>{
+  if(POS.stato==='bloccato')return no({perche:PERCHE.bloccato});
+  navigator.geolocation.getCurrentPosition(p=>{const {longitude:x,latitude:y,accuracy:r}=p.coords;if(!dentro(x,y)){stato('fuori');return no({perche:'Sei fuori dal comune di Napoli: scegli un altro punto di partenza.'})}
+    POS.vuole=true;POS.quieto=true;arrivata(x,y,r,null);guarda();ok(luogoIo({x,y}))},e=>{if(e.code===1){stato('negato');no({perche:PERCHE.negato})}else no({perche:'Segnale GPS assente: riprova o scegli un indirizzo.'})},{enableHighAccuracy:true,maximumAge:10000,timeout:15000})});
+$('posizione').onclick=()=>{POS.quieto=false;
+  if(!map)return;
+  if(POS.stato==='attivo'){if(POS.segue)return ferma();POS.segue=true;pulsante();return map.easeTo({center:[POS.ultima.x,POS.ultima.y],zoom:Math.max(map.getZoom(),16.200),duration:700})}
+  if(POS.stato==='cerco')return ferma();
+  if(POS.stato==='bloccato')return avvisa(PERCHE.bloccato);
+  if(POS.stato==='fuori'&&POS.fonte==='browser'){POS.vuole=true;return avvisa(PERCHE.fuori)}
+  POS.vuole=true;stato('cerco');if(POS.id!=null){navigator.geolocation.clearWatch(POS.id);POS.id=null}guarda()
+};
+
+$('nord').onclick=()=>map.easeTo({bearing:0,duration:400});$('piu').onclick=()=>map.zoomIn();$('meno').onclick=()=>map.zoomOut();
+$('fonti').onclick=()=>$('info').showModal();$('i-chiudi').onclick=()=>$('info').close();$('info').onclick=e=>{if(e.target===$('info'))$('info').close()};
+avvia();
+}
+</script>
+</body>
+</html>
