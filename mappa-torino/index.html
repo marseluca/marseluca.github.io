@@ -114,6 +114,11 @@ button{cursor:pointer;border:0;background:none;padding:0}
 #comandi{position:fixed;z-index:2;right:14px;bottom:calc(30px + var(--alza,0px));display:grid;gap:10px;justify-items:end;transition:bottom .2s}
 #comandi button{width:46px;height:46px;border-radius:50%;background:var(--carta);box-shadow:var(--ombra);display:grid;place-items:center}
 #comandi svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+/* bussola: in alto a destra, sotto la ricerca o sotto il riquadro delle indicazioni */
+#nord{position:fixed;z-index:2;right:14px;top:calc(24px + var(--cima,50px));width:46px;height:46px;border-radius:50%;background:var(--carta);box-shadow:var(--ombra);display:grid;place-items:center;transition:right .2s}
+#nord.sposta{right:84px}#nord.copri{visibility:hidden}
+#nord svg{width:30px;height:30px}#nord .n{fill:light-dark(#d5001c,#ff5f68)}#nord .s{fill:light-dark(#9aa3bd,#8791b8)}
+@media (min-width:760px){#nord{top:14px}}
 #zoom{display:none;gap:10px}
 @media (hover:hover) and (pointer:fine){#zoom{display:grid}}
 #comandi #posizione{width:60px;height:60px;color:var(--blu)}
@@ -132,8 +137,8 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .io[data-dir] i{display:block}
 @keyframes batte{from{transform:scale(.5);opacity:.5}to{transform:scale(1.500);opacity:0}}
 </style>
+<button id="nord" type="button" aria-label="Riporta il nord in alto"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="n" d="M12 2 16.200 12H7.800z"/><path class="s" d="M12 22 7.800 12h8.400z"/></svg></button>
 <div id="comandi">
-  <button id="nord" type="button" aria-label="Rimetti il nord in alto" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 16 12H8z" fill="#d5001c" stroke="#d5001c"/><path d="M12 21 8 12h8z"/></svg></button>
   <div id="zoom">
     <button id="piu" type="button" aria-label="Ingrandisci"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
     <button id="meno" type="button" aria-label="Riduci"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
@@ -315,6 +320,7 @@ const caricaCivici=()=>civici??=leggi('civici.json?v='+DATI).then(({o,v})=>{magl
 const memoria={leggi(){try{return JSON.parse(localStorage.getItem('torino-vista'))}catch{return null}},scrivi(v){try{localStorage.setItem('torino-vista',JSON.stringify(v))}catch{}}};
 const mostraTutto=(anim=true)=>map.fitBounds(CONF,{padding:{top:78,bottom:40,left:14,right:14},bearing:0,duration:anim?900:0});
 
+const bussola=()=>{$('nord').firstElementChild.style.transform=`rotate(${-map.getBearing()}deg)`};
 const avvia=async(ripresa={})=>{
   if(!self.maplibregl)return guasto('La mappa non si è caricata. Controlla la connessione e riprova.');
   try{
@@ -332,7 +338,7 @@ const avvia=async(ripresa={})=>{
   map.once('idle',via);setTimeout(via,9000);
   map.on('error',e=>console.warn('mappa:',e.error?.message));
   map.on('moveend',()=>{const c=map.getCenter();memoria.scrivi({c:[+c.lng.toFixed(5),+c.lat.toFixed(5)],z:+map.getZoom().toFixed(2),b:Math.round(map.getBearing())})});
-  map.on('rotate',()=>{const b=map.getBearing();$('nord').hidden=Math.abs(b)<1;$('nord').firstElementChild.style.transform=`rotate(${-b}deg)`;direzione()});
+  bussola();map.on('rotate',()=>{bussola();direzione()});
   map.on('click',tocca);
   map.on('dragstart',()=>{if(POS.segue){POS.segue=false;pulsante()}});
   for(const e of ['touchstart','mousedown'])map.on(e,()=>document.activeElement?.matches('input')&&document.activeElement.blur());
@@ -346,8 +352,11 @@ const avvia=async(ripresa={})=>{
 
 /* ---- pannelli: scheda del luogo, indicazioni, risultato ---- */
 const luogoIo=u=>({n:'La mia posizione',t:'io',x:u.x,y:u.y});
-const quota=()=>{const e=['scheda','rotta'].map($).find(e=>!e.hidden);document.documentElement.style.setProperty('--alza',e?e.offsetHeight+6+'px':'0px');$('fonti').classList.toggle('su',!!e)};
-const osservaPannelli=new ResizeObserver(quota);osservaPannelli.observe($('scheda'));osservaPannelli.observe($('rotta'));
+const quota=()=>{const e=['scheda','rotta'].map($).find(e=>!e.hidden);document.documentElement.style.setProperty('--alza',e?e.offsetHeight+6+'px':'0px');$('fonti').classList.toggle('su',!!e);
+  const t=!$('tratta').hidden;document.documentElement.style.setProperty('--cima',t?$('campi').offsetHeight+$('modi').offsetHeight+'px':'50px');
+  /* se i pannelli lasciano poco spazio, la bussola si affianca al pulsante della posizione; se non ne lasciano, si toglie */
+  const giu=$('nord').offsetTop+54,fondo=innerHeight-30-(e&&innerWidth<760?e.offsetHeight+6:0);$('nord').classList.toggle('sposta',fondo-$('comandi').offsetHeight<giu);$('nord').classList.toggle('copri',fondo+18<giu)};
+const osservaPannelli=new ResizeObserver(quota);osservaPannelli.observe($('scheda'));osservaPannelli.observe($('rotta'));osservaPannelli.observe($('modi'));addEventListener('resize',quota);
 /* il tasto Indietro del telefono chiude il pannello invece dell'app */
 if(history.state?.p)history.replaceState(null,'');
 const entra=()=>{if(!history.state?.p)history.pushState({p:1},'')};
@@ -542,7 +551,7 @@ async function calcola(){
   const inizio=document.createElement('div');inizio.className='inizio';
   TR.capi=[...(TR.da.t==='io'||TR.da.t==='casa'?[]:[new maplibregl.Marker({element:inizio}).setLngLat([TR.da.x,TR.da.y])]),...(TR.a.t==='io'||TR.a.t==='casa'?[]:[new maplibregl.Marker({color:'#d5001c'}).setLngLat([TR.a.x,TR.a.y])])];TR.capi.forEach(m=>m.addTo(map));
   quota();const b=linea.reduce((b,c)=>b.extend(c),new maplibregl.LngLatBounds(linea[0],linea[0])),largo=innerWidth>=760;
-  map.fitBounds(b,{padding:largo?{top:60,bottom:60,left:480,right:70}:{top:$('tratta').offsetHeight+44,bottom:$('rotta').offsetHeight+36,left:44,right:44},maxZoom:17,bearing:0,duration:900});
+  map.fitBounds(b,{padding:largo?{top:60,bottom:60,left:480,right:70}:{top:$('tratta').offsetHeight+44,bottom:$('rotta').offsetHeight+36,left:44,right:66},maxZoom:17,bearing:0,duration:900});
 }
 $('r-riprova').onclick=calcola;
 $('r-passi').onclick=()=>{const v=$('passi').hidden;$('passi').hidden=!v;$('r-passi').setAttribute('aria-expanded',v);quota()};
