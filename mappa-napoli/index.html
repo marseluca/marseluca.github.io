@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mappa di Napoli</title>
-<meta name="description" content="Mappa interattiva del solo comune di Napoli, ritagliata sul confine comunale: vie, edifici, numeri civici, parchi, negozi, linee della metropolitana, funicolari, Cumana, Circumflegrea e Circumvesuviana con le stazioni. Si cerca una via, un civico o un luogo, si tocca due volte la mappa per avere l'indirizzo e un pulsante mostra la propria posizione in tempo reale solo dentro il comune. Aspetto: città color tufo su fondo azzurro. Simile a una app di mappe stradali.">
+<meta name="description" content="Mappa interattiva del solo comune di Napoli, ritagliata sul confine comunale: vie, edifici, numeri civici, parchi, negozi, linee della metropolitana, funicolari, Cumana, Circumflegrea e Circumvesuviana con le stazioni. Si cerca una via, un civico o un luogo, si tiene premuto sulla mappa per avere l'indirizzo e un pulsante mostra la propria posizione in tempo reale solo dentro il comune. Aspetto: città color tufo su fondo azzurro. Simile a una app di mappe stradali.">
 <meta name="theme-color" content="#0e74b8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#06202f" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
@@ -40,7 +40,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
 #avvio progress::-moz-progress-bar{background:#ffc83d}
 #avvio button{min-height:44px;padding:0 20px;border-radius:22px;background:#ffc83d;color:#0f2a3d;font-weight:600}
 #avvio.via{opacity:0;pointer-events:none}
-#mappa{position:fixed;inset:0;background:var(--fuori)}
+#mappa{position:fixed;inset:0;background:var(--fuori);-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 </style>
 <div id="avvio">
   <svg viewBox="-330 -245 660 489" aria-hidden="true"><path d="M-329,-11 -320,-6 -313,-6 -316,-15 -312,-21 -313,-33 -310,-38 -308,-37 -303,-48 -305,-52 -292,-56 -291,-54 -284,-58 -281,-54 -280,-56 -268,-50 -260,-55 -257,-51 -249,-60 -236,-64 -227,-74 -197,-81 -182,-77 -178,-73 -179,-70 -172,-65 -162,-66 -172,-98 -158,-101 -149,-113 -121,-124 -123,-128 -120,-131 -121,-137 -114,-143 -121,-160 -116,-170 -100,-177 -58,-179 -53,-194 -51,-219 -36,-217 -29,-211 -27,-202 -16,-201 -16,-237 -8,-228 -6,-233 3,-233 7,-238 11,-239 10,-244 15,-245 15,-238 25,-239 27,-237 22,-235 21,-225 18,-225 17,-223 22,-222 24,-214 26,-214 26,-220 37,-219 35,-204 52,-204 65,-186 78,-189 79,-174 74,-167 81,-156 81,-147 95,-146 96,-144 99,-146 105,-143 123,-173 130,-167 134,-176 139,-178 151,-156 176,-142 174,-133 185,-128 193,-118 197,-118 197,-111 202,-107 191,-99 189,-84 207,-94 223,-109 225,-106 224,-101 231,-102 234,-107 241,-96 247,-104 269,-79 280,-81 290,-67 296,-67 318,-40 330,-14 310,-7 317,4 316,8 319,15 310,20 317,24 289,33 296,49 259,66 262,72 255,75 258,82 242,87 247,102 240,107 229,103 216,103 224,113 239,122 230,131 224,119 219,118 218,116 220,115 215,111 211,113 214,116 210,115 210,110 208,110 203,106 203,103 196,99 196,97 186,88 180,90 180,87 169,79 175,85 172,88 169,85 165,89 169,93 167,95 150,79 156,70 147,64 142,74 142,71 138,71 143,62 141,58 131,55 128,66 123,63 125,53 119,50 117,60 114,58 116,48 109,45 104,57 96,55 99,55 104,42 92,37 90,37 89,52 92,55 83,62 80,58 86,52 87,43 80,42 80,53 78,56 69,56 79,54 77,37 70,37 70,42 70,37 64,37 65,46 62,47 57,40 51,46 57,53 47,49 42,57 56,63 55,67 38,63 34,69 27,70 30,73 35,69 35,73 45,76 88,82 88,85 96,90 99,94 82,83 37,75 32,77 29,74 27,77 30,81 38,79 28,82 22,96 15,97 14,99 18,100 18,104 20,106 21,98 25,97 22,99 21,109 13,101 15,95 6,95 1,89 -30,86 -51,92 -61,99 -57,104 -61,100 -63,102 -60,106 -64,102 -67,108 -64,113 -50,107 -65,115 -71,124 -73,122 -76,125 -69,125 -75,127 -77,124 -84,129 -86,132 -83,134 -88,140 -91,139 -93,148 -95,147 -96,154 -98,154 -100,160 -105,163 -104,165 -108,168 -106,170 -107,175 -111,176 -109,180 -112,184 -107,191 -110,193 -108,197 -107,194 -109,200 -107,204 -106,200 -105,208 -112,212 -113,215 -121,217 -126,223 -130,223 -131,220 -139,230 -143,230 -143,226 -153,233 -150,234 -160,238 -162,236 -165,241 -162,241 -170,245 -172,238 -176,235 -178,226 -181,227 -182,233 -185,236 -183,228 -191,230 -191,224 -199,225 -201,219 -205,216 -216,222 -213,217 -210,216 -208,209 -210,189 -213,186 -230,194 -220,188 -231,163 -236,159 -237,161 -238,161 -236,159 -240,156 -240,153 -250,146 -249,129 -253,121 -252,116 -257,101 -253,100 -257,87 -259,88 -268,63 -257,60 -248,52 -243,38 -245,30 -265,7 -289,7 -313,18 -325,2 -330,-8 -329,-11z"/></svg>
@@ -462,35 +462,38 @@ const luogoIn=async(e,soloLuoghi,senzaLinee)=>{
   if(soloLuoghi)return null;
   const c=await caricaCivici().catch(()=>null),m=c&&civicoVicino(c,lng,lat,70);
   return m?{...m,sotto:'Civico più vicino al punto toccato'}:{n:'Punto sulla mappa',t:'punto',x:lng,y:lat,sotto:c?'Nessun numero civico qui vicino':'Indirizzo non disponibile senza connessione'}};
-/* un punto si sceglie con due tocchi: il tocco singolo e quello seguito da un trascinamento (zoom con un dito) non lo creano mai */
-const ingrandisci=(e,d=1)=>map.easeTo({zoom:map.getZoom()+d,around:e.lngLat,duration:300});
-async function dueTocchi(e){
-  if(e.originalEvent?.shiftKey)return ingrandisci(e,-1);
+/* un punto si sceglie tenendo premuto: tocco, doppio tocco (zoom) e tocco con trascinamento (zoom con un dito) non lo creano mai */
+async function tieniPremuto(e){
   const {lng,lat}=e.lngLat;
-  if(!$('tratta').hidden){                           // indicazioni aperte: i due tocchi riempiono il campo scelto o quello vuoto
-    const k=TR.tocco||(!TR.da?'da':!TR.a?'a':null);if(!k)return ingrandisci(e);
+  if(!$('tratta').hidden){                           // indicazioni aperte: si riempie il campo scelto o quello vuoto
+    const k=TR.tocco||(!TR.da?'da':!TR.a?'a':null);if(!k)return;
     if(!dentro(lng,lat))return avvisa('Questa mappa copre solo il comune di Napoli.',3000);
     return imposta(k,await luogoIn(e,false,true))}
   if(!dentro(lng,lat))return avvisa('Questa mappa copre solo il comune di Napoli.',3000);
-  if(FIL.geo&&map.getZoom()<14&&filtratiIn(e.point).length>3)return map.easeTo({center:e.lngLat,zoom:map.getZoom()+2,duration:600});   // troppi punti sotto il dito: ci si avvicina
-  const l=await luogoIn(e,map.getZoom()<14.500);l?apri(l,false):ingrandisci(e)      // da lontano, dove non c'è un luogo, resta lo zoom
+  apri(await luogoIn(e),false)
 }
 /* il tocco singolo può solo chiudere ciò che è aperto */
 async function unTocco(e){
   if(!$('tratta').hidden)return;
   const pannello=!$('filtri').hidden||!$('elenco').hidden,scheda=!$('scheda').hidden&&(map.getZoom()<14.500||!dentro(e.lngLat.lng,e.lngLat.lat));
   if((pannello||scheda)&&!await luogoIn(e,true))indietro()}
-const ascoltaTocchi=()=>{let primo=null,giu=0,singolo,ultimo=0;
-  const dimentica=()=>{primo=null;clearTimeout(singolo)},scegli=e=>{dimentica();ultimo=Date.now();setTimeout(()=>dueTocchi(e))};   // dopo il dblclick del browser, che fermerebbe l'animazione
-  for(const n of ['touchstart','mousedown'])map.on(n,e=>{giu=Date.now();clearTimeout(singolo);if(e.points?.length>1)dimentica()});
-  map.on('movestart',e=>{if(e.originalEvent)dimentica()});               // trascinamento o zoom con le dita: non è un doppio tocco
-  map.on('click',e=>{const t=Date.now();if(t-giu>500)return dimentica();
-    if(primo&&t-primo.t<500&&e.point.dist(primo.p)<30)return scegli(e);
-    dimentica();primo={t,p:e.point};singolo=setTimeout(()=>unTocco(e),360)});
-  map.on('dblclick',e=>{e.preventDefault();if(Date.now()-ultimo>700)scegli(e)});   // doppio clic più lento di mezzo secondo, se il sistema lo ammette
-  /* il doppio tocco non fa più zoom da solo; restano quello con trascinamento e il tocco a due dita che allontana */
-  const g=map.handlers?._handlersById,t=g?.tapZoom?._zoomIn,z=g?.tapDragZoom;t?t.touchend=()=>{}:map.doubleClickZoom.disable();
+const ascoltaTocchi=()=>{let press=null,tap=null,singolo,fatto=false,dito=0;
+  const molla=()=>{clearTimeout(press?.t);press=null};
+  const scatta=()=>{if(!press)return;const p=press.p;molla();fatto=true;navigator.vibrate?.(15);tieniPremuto({point:p,lngLat:map.unproject(p)})};
+  const giu=e=>{const o=e.originalEvent,ora=Date.now();
+    if(e.type==='touchstart')dito=ora;else if(ora-dito<1000)return;                    // il browser ripete ogni tocco come clic del mouse
+    molla();clearTimeout(singolo);fatto=false;const secondo=tap&&ora-tap.t<500&&tap.p.dist(e.point)<30;tap=null;
+    if(secondo||e.points?.length>1||o.button||o.ctrlKey||o.shiftKey||o.target.closest?.('.casa'))return;   // secondo tocco: è uno zoom, anche se poi il dito resta fermo
+    press={p:e.point,da:e.point,t:setTimeout(scatta,500)}};
+  const muovi=e=>{if(press)e.points?.length>1||e.point.dist(press.da)>10?molla():press.p=e.point};
+  const su=e=>{if(e.type==='touchend')dito=Date.now();if(press)tap={t:Date.now(),p:press.da};molla()};
+  for(const [n,f] of [['touchstart',giu],['mousedown',giu],['touchmove',muovi],['mousemove',muovi],['touchend',su],['mouseup',su],['touchcancel',molla],['contextmenu',scatta]])map.on(n,f);
+  map.on('zoomstart',e=>{if(e.originalEvent)molla()});
+  map.on('dragstart',e=>{if(/^mouse/.test(e.originalEvent?.type))molla()});       // durante il trascinamento col mouse la libreria non invia più mousemove
+  map.on('click',e=>{if(fatto)return;clearTimeout(singolo);singolo=setTimeout(()=>unTocco(e),360)});
+  map.on('dblclick',()=>clearTimeout(singolo));
   /* MapLibre: un vecchio tocco singolo faceva fallire lo zoom con trascinamento successivo; se è scaduto si riparte da capo */
+  const z=map.handlers?._handlersById?.tapDragZoom;
   if(z?.touchstart&&z.reset){const suo=z.touchstart;z.touchstart=function(e,p,m){if(this._tapTime&&!this._swipePoint&&(e.timeStamp-this._tapTime>=500||this._tapPoint?.dist(p[0])>=30))this.reset();return suo.call(this,e,p,m)}}};
 
 /* ---- filtri: sulla mappa restano solo le categorie scelte; a ogni riapertura ripartono spenti ---- */
@@ -620,7 +623,7 @@ const barra=()=>{const v=!!$('q').value;$('pulisci').hidden=!v&&!cercoCasa;$('ve
 const Q=collega($('q'),$('esiti'),{vuoto:barra,soloVie:()=>cercoCasa,
   consigli:()=>cercoCasa?[]:[casa?luogoCasa():{t:'casa',n:'Imposta casa',sotto:'Cerca il tuo indirizzo e salvalo',fai(){modoCasa(true);$('q').value='';barra();$('q').focus()}},{t:'linea',ic:'m1',n:'Metro, funicolari e Cumana',sotto:'Tutte le linee con le stazioni',fai(){Q.mostra(LINEE.map(luogoLinea))}},...(installabile()?[{t:'installa',n:'Installa l’app',sotto:'Sulla schermata Home, anche senza rete',fai:installa}]:[])],
   scegli:l=>{
-    if(cercoCasa){if(l.nota){modoCasa(false);$('q').value='';barra();apri(l);return avvisa('Questo civico non è nei dati: tocca due volte casa tua sulla mappa, poi «Salva come casa».',9000)}
+    if(cercoCasa){if(l.nota){modoCasa(false);$('q').value='';barra();apri(l);return avvisa('Questo civico non è nei dati: tieni premuto su casa tua nella mappa, poi «Salva come casa».',9000)}
       if(l.t==='via'){$('q').value=l.n+' ';barra();avvisa('Aggiungi il numero civico.',3000);return $('q').focus()}
       modoCasa(false);$('q').value='';barra();salvaCasa(l);return map.flyTo({center:[l.x,l.y],zoom:17.2,offset:[0,-50],duration:1100})}
     $('q').value=l.t==='casa'?'':l.n;$('q').dataset.scelto=$('q').value;barra();apri(l)}});
@@ -640,7 +643,7 @@ const usaPosizione=async k=>{$(k).value='Cerco la posizione…';try{const l=awai
 const consigliPer=k=>()=>{const altro=TR[k==='da'?'a':'da'];return[
   ...(POS.stato!=='bloccato'&&altro?.t!=='io'?[{t:'io',n:'La mia posizione',sotto:POS.stato==='fuori'?'Sei fuori dal comune di Napoli':'',fai:()=>usaPosizione(k)}]:[]),
   ...(casa&&altro?.t!=='casa'?[luogoCasa()]:[]),
-  {t:'mappa',n:'Scegli sulla mappa',sotto:'',fai(){TR.tocco=k;campoTesto(k);avvisa(k==='da'?'Tocca due volte il punto di partenza.':'Tocca due volte la destinazione.',4000)}}]};
+  {t:'mappa',n:'Scegli sulla mappa',sotto:'',fai(){TR.tocco=k;campoTesto(k);avvisa(k==='da'?'Tieni premuto sul punto di partenza.':'Tieni premuto sulla destinazione.',4000)}}]};
 const D=collega($('da'),$('esiti-t'),{senzaLinee:true,consigli:consigliPer('da'),scegli:l=>imposta('da',l)}),A=collega($('a'),$('esiti-t'),{senzaLinee:true,consigli:consigliPer('a'),scegli:l=>imposta('a',l)});
 for(const k of ['da','a'])$(k).addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==$(k)&&!document.activeElement?.closest?.('#esiti-t')&&$(k).value!=='Cerco la posizione…')campoTesto(k)},250));
 const apriTratta=(a=null,da=null)=>{
