@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mappa di Torino</title>
-<meta name="description" content="Mappa interattiva del solo comune di Torino, ritagliata sul confine comunale: vie, edifici, numeri civici, parchi, metro, tram, fermate, negozi e toret. Si cerca una via, un civico o un luogo, si tocca la mappa per avere l'indirizzo e un pulsante mostra la propria posizione in tempo reale solo dentro il comune. Aspetto: città in giallo ocra su fondo blu. Simile a una app di mappe stradali.">
+<meta name="description" content="Mappa interattiva del solo comune di Torino, ritagliata sul confine comunale: vie, edifici, numeri civici, parchi, metro, tram, fermate, negozi e toret. Si cerca una via, un civico o un luogo, si tocca due volte la mappa per avere l'indirizzo e un pulsante mostra la propria posizione in tempo reale solo dentro il comune. Aspetto: città in giallo ocra su fondo blu. Simile a una app di mappe stradali.">
 <meta name="theme-color" content="#21409a" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0a1130" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
@@ -389,7 +389,7 @@ const avvia=async(ripresa={})=>{
   map.on('error',e=>console.warn('mappa:',e.error?.message));
   map.on('moveend',()=>{const c=map.getCenter();memoria.scrivi({c:[+c.lng.toFixed(5),+c.lat.toFixed(5)],z:+map.getZoom().toFixed(2),b:Math.round(map.getBearing())})});
   bussola();map.on('rotate',()=>{bussola();direzione()});
-  map.on('click',tocca);
+  ascoltaTocchi();
   map.on('moveend',()=>{if(!$('elenco').hidden&&POS.stato!=='attivo'){const prima=$('voci').textContent;quanti=40;riempiElenco();if($('voci').textContent!==prima)$('voci').scrollTop=0}});
   map.on('dragstart',()=>{if(POS.segue){POS.segue=false;pulsante()}});
   for(const e of ['touchstart','mousedown'])map.on(e,()=>document.activeElement?.matches('input')&&document.activeElement.blur());
@@ -443,18 +443,36 @@ const luogoIn=async(e,soloLuoghi)=>{
   if(soloLuoghi)return null;
   const c=await caricaCivici().catch(()=>null),m=c&&civicoVicino(c,lng,lat,70);
   return m?{...m,sotto:'Civico più vicino al punto toccato'}:{n:'Punto sulla mappa',t:'punto',x:lng,y:lat,sotto:c?'Nessun numero civico qui vicino':'Indirizzo non disponibile senza connessione'}};
-async function tocca(e){
+/* un punto si sceglie con due tocchi: il tocco singolo e quello seguito da un trascinamento (zoom con un dito) non lo creano mai */
+const ingrandisci=(e,d=1)=>map.easeTo({zoom:map.getZoom()+d,around:e.lngLat,duration:300});
+async function dueTocchi(e){
+  if(e.originalEvent?.shiftKey)return ingrandisci(e,-1);
   const {lng,lat}=e.lngLat;
-  if(!$('tratta').hidden){                           // indicazioni aperte: il tocco riempie il campo scelto o quello vuoto
-    const k=TR.tocco||(!TR.da?'da':!TR.a?'a':null);if(!k)return;
+  if(!$('tratta').hidden){                           // indicazioni aperte: i due tocchi riempiono il campo scelto o quello vuoto
+    const k=TR.tocco||(!TR.da?'da':!TR.a?'a':null);if(!k)return ingrandisci(e);
     if(!dentro(lng,lat))return avvisa('Questa mappa copre solo il comune di Torino.',3000);
     return imposta(k,await luogoIn(e))}
-  if(!dentro(lng,lat))return $('scheda').hidden?avvisa('Questa mappa copre solo il comune di Torino.',3000):indietro();
+  if(!dentro(lng,lat))return avvisa('Questa mappa copre solo il comune di Torino.',3000);
   if(FIL.geo&&map.getZoom()<14&&filtratiIn(e.point).length>3)return map.easeTo({center:e.lngLat,zoom:map.getZoom()+2,duration:600});   // troppi punti sotto il dito: ci si avvicina
-  const pannello=!$('filtri').hidden||!$('elenco').hidden,l=await luogoIn(e,pannello||map.getZoom()<14.500);
-  if(pannello&&!l)return indietro();
-  if(l)apri(l,false);else if(!$('scheda').hidden)indietro();
+  const l=await luogoIn(e,map.getZoom()<14.500);l?apri(l,false):ingrandisci(e)      // da lontano, dove non c'è un luogo, resta lo zoom
 }
+/* il tocco singolo può solo chiudere ciò che è aperto */
+async function unTocco(e){
+  if(!$('tratta').hidden)return;
+  const pannello=!$('filtri').hidden||!$('elenco').hidden,scheda=!$('scheda').hidden&&(map.getZoom()<14.500||!dentro(e.lngLat.lng,e.lngLat.lat));
+  if((pannello||scheda)&&!await luogoIn(e,true))indietro()}
+const ascoltaTocchi=()=>{let primo=null,giu=0,singolo,ultimo=0;
+  const dimentica=()=>{primo=null;clearTimeout(singolo)},scegli=e=>{dimentica();ultimo=Date.now();setTimeout(()=>dueTocchi(e))};   // dopo il dblclick del browser, che fermerebbe l'animazione
+  for(const n of ['touchstart','mousedown'])map.on(n,e=>{giu=Date.now();clearTimeout(singolo);if(e.points?.length>1)dimentica()});
+  map.on('movestart',e=>{if(e.originalEvent)dimentica()});               // trascinamento o zoom con le dita: non è un doppio tocco
+  map.on('click',e=>{const t=Date.now();if(t-giu>500)return dimentica();
+    if(primo&&t-primo.t<500&&e.point.dist(primo.p)<30)return scegli(e);
+    dimentica();primo={t,p:e.point};singolo=setTimeout(()=>unTocco(e),360)});
+  map.on('dblclick',e=>{e.preventDefault();if(Date.now()-ultimo>700)scegli(e)});   // doppio clic più lento di mezzo secondo, se il sistema lo ammette
+  /* il doppio tocco non fa più zoom da solo; restano quello con trascinamento e il tocco a due dita che allontana */
+  const g=map.handlers?._handlersById,t=g?.tapZoom?._zoomIn,z=g?.tapDragZoom;t?t.touchend=()=>{}:map.doubleClickZoom.disable();
+  /* MapLibre: un vecchio tocco singolo faceva fallire lo zoom con trascinamento successivo; se è scaduto si riparte da capo */
+  if(z?.touchstart&&z.reset){const suo=z.touchstart;z.touchstart=function(e,p,m){if(this._tapTime&&!this._swipePoint&&(e.timeStamp-this._tapTime>=500||this._tapPoint?.dist(p[0])>=30))this.reset();return suo.call(this,e,p,m)}}};
 
 /* ---- filtri: sulla mappa restano solo le categorie scelte; a ogni riapertura ripartono spenti ---- */
 /* [categoria, nome, tipi di luogo se diversi dalla categoria] */
@@ -583,7 +601,7 @@ const barra=()=>{const v=!!$('q').value;$('pulisci').hidden=!v&&!cercoCasa;$('ve
 const Q=collega($('q'),$('esiti'),{vuoto:barra,soloVie:()=>cercoCasa,
   consigli:()=>cercoCasa?[]:[casa?luogoCasa():{t:'casa',n:'Imposta casa',sotto:'Cerca il tuo indirizzo e salvalo',fai(){modoCasa(true);$('q').value='';barra();$('q').focus()}},...(installabile()?[{t:'installa',n:'Installa l’app',sotto:'Sulla schermata Home, anche senza rete',fai:installa}]:[])],
   scegli:l=>{
-    if(cercoCasa){if(l.nota){modoCasa(false);$('q').value='';barra();apri(l);return avvisa('Questo civico non è nei dati: tocca casa tua sulla mappa, poi «Salva come casa».',9000)}
+    if(cercoCasa){if(l.nota){modoCasa(false);$('q').value='';barra();apri(l);return avvisa('Questo civico non è nei dati: tocca due volte casa tua sulla mappa, poi «Salva come casa».',9000)}
       if(l.t==='via'){$('q').value=l.n+' ';barra();avvisa('Aggiungi il numero civico.',3000);return $('q').focus()}
       modoCasa(false);$('q').value='';barra();salvaCasa(l);return map.flyTo({center:[l.x,l.y],zoom:17.2,offset:[0,-50],duration:1100})}
     $('q').value=l.t==='casa'?'':l.n;$('q').dataset.scelto=$('q').value;barra();apri(l)}});
@@ -603,7 +621,7 @@ const usaPosizione=async k=>{$(k).value='Cerco la posizione…';try{const l=awai
 const consigliPer=k=>()=>{const altro=TR[k==='da'?'a':'da'];return[
   ...(POS.stato!=='bloccato'&&altro?.t!=='io'?[{t:'io',n:'La mia posizione',sotto:POS.stato==='fuori'?'Sei fuori dal comune di Torino':'',fai:()=>usaPosizione(k)}]:[]),
   ...(casa&&altro?.t!=='casa'?[luogoCasa()]:[]),
-  {t:'mappa',n:'Scegli sulla mappa',sotto:'',fai(){TR.tocco=k;campoTesto(k);avvisa(k==='da'?'Tocca il punto di partenza.':'Tocca la destinazione.',4000)}}]};
+  {t:'mappa',n:'Scegli sulla mappa',sotto:'',fai(){TR.tocco=k;campoTesto(k);avvisa(k==='da'?'Tocca due volte il punto di partenza.':'Tocca due volte la destinazione.',4000)}}]};
 const D=collega($('da'),$('esiti-t'),{consigli:consigliPer('da'),scegli:l=>imposta('da',l)}),A=collega($('a'),$('esiti-t'),{consigli:consigliPer('a'),scegli:l=>imposta('a',l)});
 for(const k of ['da','a'])$(k).addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==$(k)&&!document.activeElement?.closest?.('#esiti-t')&&$(k).value!=='Cerco la posizione…')campoTesto(k)},250));
 const apriTratta=(a=null,da=null)=>{
