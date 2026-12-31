@@ -1,6 +1,6 @@
 /* Service worker della Mappa di Napoli: l'app si apre anche senza rete.
    A ogni modifica del guscio (index.html, lib, icone) si alza il numero di VERSIONE. */
-const VERSIONE = "mappa-napoli-v5";
+const VERSIONE = "mappa-napoli-v6";
 const DATI = "mappa-napoli-dati";   // riquadri, indice e civici: l'indirizzo porta ?v=<data dei dati>
 const GUSCIO = [
   "./", "./manifest.webmanifest", "./comune.json", "./icone.json", "./linee.json",

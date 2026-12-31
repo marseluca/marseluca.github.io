@@ -376,7 +376,8 @@ const FIL={attivi:new Map,lista:[],geo:null};
 
 /* ---- avvio ---- */
 let map,segno,indice,civici,maglia;
-const caricaIndice=()=>indice??=leggi('indice.json?v='+DATI).then(a=>a.map(([n,t,x,y,w,s,q,a])=>t==='linea'?{...luogoLinea(LINEE.find(l=>l.k===a)),w,s,k:' '+norma(n),k2:' metro '+norma(s)}:{n,t,x,y,w,s:t==='via'&&s?'Zona '+s:s,q,k:' '+norma(n),k2:a?' '+norma(a):STAZIONI.has(t)?' '+(t[0]==='m'?'metro ':'')+'stazione '+norma(s||''):''}));
+/* vicine.json: le altre vie su cui affaccia ogni luogo, riga per riga come nell'indice; se manca, la ricerca funziona lo stesso */
+const caricaIndice=()=>indice??=Promise.all([leggi('indice.json?v='+DATI),leggi('vicine.json?v='+DATI).catch(()=>null)]).then(([a,vie])=>a.map(([n,t,x,y,w,s,q,a])=>t==='linea'?{...luogoLinea(LINEE.find(l=>l.k===a)),w,s,k:' '+norma(n),k2:' metro '+norma(s)}:{n,t,x,y,w,s:t==='via'&&s?'Zona '+s:s,q,k:' '+norma(n),k2:a?' '+norma(a):STAZIONI.has(t)?' '+(t[0]==='m'?'metro ':'')+'stazione '+norma(s||''):''}).map((l,i)=>{const z=vie?.r[i];if(z){l.v=[];for(let j=0;j<z.length;j+=2)l.v.push(vie.v[z[j]]+(z[j+1]?', '+z[j+1]:''))}return l}));
 const caricaCivici=()=>civici??=leggi('civici.json?v='+DATI).then(({o,v})=>{maglia=new Map;for(const n in v){const a=v[n];for(let i=0;i<a.length;i+=3){const k=(a[i+1]/80|0)+'_'+(a[i+2]/80|0);let l=maglia.get(k);l||maglia.set(k,l=[]);l.push(n,a[i],a[i+1],a[i+2])}}return{o,v}});
 const memoria={leggi(){try{return JSON.parse(localStorage.getItem('mappa-napoli-vista'))}catch{return null}},scrivi(v){try{localStorage.setItem('mappa-napoli-vista',JSON.stringify(v))}catch{}}};
 const mostraTutto=(anim=true)=>map.fitBounds(CONF,{padding:{top:78,bottom:40,left:14,right:14},bearing:0,duration:anim?900:0});
@@ -586,17 +587,35 @@ const trovaCivico=(a,num)=>{const n=parseInt(num);let i=a.indexOf(num);if(i<0)i=
   let m=-1,d0=13;for(let j=0;j<a.length;j+=3){const k=parseInt(a[j]);if(k===n)return{a,i:j,gruppo:true};const d=Math.abs(k-n);if(d%2===0&&d<d0){d0=d;m=j}}return m<0?null:{a,i:m,vicino:true}};
 
 /* ---- ricerca, comune alla barra in alto e ai campi delle indicazioni ---- */
+/* «lidl via bologna»: le parole che non sono nel nome si cercano nel tipo di luogo, nel suo indirizzo e nelle vie su cui affaccia; almeno una deve riguardare il luogo, non la via */
+const PAROLE=new Map,inParole=s=>PAROLE.get(s)??(PAROLE.set(s,' '+norma(s)+' '),PAROLE.get(s));
+const trovaParola=(k,w)=>k.includes(' '+w+' ')?2:k.includes(' '+w)?1:0;
+const VUOTE=new Set(['a','in','di','da','su','al','alla','del','della','dei','vicino','presso','angolo','e']),STRADE=new Set(['via','viale','corso','piazza','piazzale','piazzetta','largo','strada','vico','vicolo','salita','traversa','lungo']);
+const numero=w=>/^\d/.test(w||'');
+const conIndirizzo=(l,p,resto,esatto)=>{if(['via','quartiere','linea'].includes(l.t))return null;
+  let v=0,suo=p.some(w=>!resto.includes(w)&&!VUOTE.has(w)&&!STRADE.has(w)&&!numero(w));
+  const q=resto.filter(w=>{if(VUOTE.has(w))return false;const d=w.length>2?trovaParola(inParole(TIPI[l.t][0]),w):0;if(d){suo=true;v-=1;if(d<2)esatto=false}return!d});
+  if(!suo||q.length&&q.every(numero))return null;if(!q.length)return{v};
+  const dopo=w=>p.slice(p.indexOf(w)+1).find(x=>!VUOTE.has(x));let m=null;
+  [l.s,...(l.v||[])].forEach((s,i)=>{if(!s)return;const via=inParole(s.split(', ')[0]);let x=i&&-.3-.3*i,e=esatto;
+    for(const w of q){const civico=numero(w)||w.length<3&&numero(p[p.indexOf(w)-1]),d=trovaParola(civico?inParole(s):via,w);if(!d)return;if(d<2)e=false;x+=d-1;
+      if(STRADE.has(w)){const n=dopo(w);if(n&&!numero(n)){if(!trovaParola(via,n))return;if(q.includes(n)&&via.includes(` ${w} ${n}`))x+=3}}}     // «via» conta solo con il nome che la segue
+    if(!e)x-=4;if(!m||x>m.v)m={v:x,s}});
+  return m&&{v:v+m.v,s:m.s}};
 const cercaLuoghi=async(q,soloVie,senzaLinee)=>{
   const s=norma(q),ind=await caricaIndice();
   const mm=q.trim().match(/^(.*\D)[\s,]+(\d+\s*\/?\s*[a-z]{0,3})$/i),num=mm&&mm[2].replace(/\s/g,'').toUpperCase().replace(/^(\d+)\/?([A-Z]+)$/,'$1/$2');
   const cc=map.getCenter(),qui=POS.stato==='attivo'?[POS.ultima.x,POS.ultima.y]:[cc.lng,cc.lat];
-  const cerca=(p,solo)=>{const r=[];for(const l of ind){if(solo&&l.t!=='via'||senzaLinee&&l.t==='linea')continue;let v=0;for(const w of p){const i=l.k.indexOf(' '+w);if(i<0){if(l.k2&&l.k2.includes(' '+w)){v+=1;continue}v=-1;break}v+=l.k.length===i+w.length+1||l.k[i+w.length+1]===' '?2:0}
-    if(v<0)continue;r.push([v*3+(l.k===' '+p.join(' ')?9:0)+(l.t==='linea'||l.t==='quartiere'?6:l.t==='via'?3:0)-l.w*.9-(l.t==='fermata'?6:0)-Math.min(6,metri(qui,[l.x,l.y])/1500)-l.k.length*.03,l])}return r.sort((a,b)=>b[0]-a[0]).map(a=>a[1])};
+  const cerca=(p,solo)=>{const r=[];for(const l of ind){if(solo&&l.t!=='via'||senzaLinee&&l.t==='linea')continue;let v=0,resto=null;for(const w of p){const i=l.k.indexOf(' '+w);if(i<0){if(l.k2&&l.k2.includes(' '+w)){v+=1;continue}(resto??=[]).push(w);continue}v+=l.k.length===i+w.length+1||l.k[i+w.length+1]===' '?2:0}
+    let u=l;if(resto){const c=solo?null:conIndirizzo(l,p,resto,v>=2*(p.length-resto.length));if(!c)continue;v+=c.v;if(c.s)u={...l,s:c.s}}
+    r.push([v*3+(l.k===' '+p.join(' ')?9:0)+(l.t==='linea'||l.t==='quartiere'?6:l.t==='via'?3:0)-l.w*.9-(l.t==='fermata'?6:0)-Math.min(6,metri(qui,[l.x,l.y])/1500)-l.k.length*.03,u])}return r.sort((a,b)=>b[0]-a[0]).map(a=>a[1])};
   let out=[];
   if(num){const vie=cerca(norma(mm[1]).split(' '),true).slice(0,6),c=vie.length?await caricaCivici().catch(()=>null):null;
     if(c)for(const l of vie){const t=trovaCivico(c.v[l.n]||[],num);if(t){const x=c.o[0]+t.a[t.i+1]/1e5,y=c.o[1]+t.a[t.i+2]/1e5;out.push({n:l.n+' '+(t.vicino||t.gruppo?num:t.a[t.i]),t:'civico',x,y,s:t.vicino?`Posizione approssimata, accanto al ${t.a[t.i]}`:zona(ind,x,y)})}}
     if(!out.length)out=vie.map(l=>({...l,nota:`Civico ${num} non trovato`}))}
-  out=[...out,...cerca(s.split(' '),soloVie)];
+  let trovati=cerca(s.split(' '),soloVie);
+  if(num&&!out.length&&!trovati.length&&!soloVie)trovati=cerca(norma(mm[1]).split(' '),false);       // civico che non risulta: valgono il luogo e la via
+  out=[...out,...trovati];
   if(casa&&!soloVie&&'casa'.startsWith(s))out.unshift(luogoCasa());
   return out.slice(0,14)};
 const completa=l=>l.sotto?l:{...l,sotto:l.t==='via'||l.t==='civico'?(l.nota?l.nota+'. ':'')+(l.s||'Napoli'):sotto(l.t,l.s)};
@@ -733,7 +752,7 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();invito=e;mostraIns
 addEventListener('appinstalled',()=>{invito=null;mostraInstalla();scaricaTutto()});
 $('installa').onclick=$('i-installa').onclick=installa;
 const scaricaTutto=async()=>{if(!navigator.serviceWorker||navigator.connection?.saveData)return;const r=await navigator.serviceWorker.ready;
-  r.active?.postMessage({scarica:['indice','civici','fermate',...[...ELENCO.values()].map(i=>'t/'+i)].map(f=>`${f}.json?v=${DATI}`)})};
+  r.active?.postMessage({scarica:['indice','vicine','civici','fermate',...[...ELENCO.values()].map(i=>'t/'+i)].map(f=>`${f}.json?v=${DATI}`)})};
 if('serviceWorker'in navigator&&isSecureContext){
   navigator.serviceWorker.register('sw.js').catch(e=>console.warn('sw:',e.message));
   navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.offline&&e.data.nuovi>20)avvisa('Mappa salvata: ora si apre anche senza rete.')});
