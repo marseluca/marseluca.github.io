@@ -1,6 +1,6 @@
 /* Service worker della Mappa di Torino: l'app si apre anche senza rete.
    A ogni modifica del guscio (index.html, lib, icone) si alza il numero di VERSIONE. */
-const VERSIONE = "mappa-torino-v2";
+const VERSIONE = "mappa-torino-v3";
 const DATI = "mappa-torino-dati";   // riquadri, indice e civici: l'indirizzo porta ?v=<data dei dati>
 const GUSCIO = [
   "./", "./manifest.webmanifest", "./comune.json", "./icone.json",
