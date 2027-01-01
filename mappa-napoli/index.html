@@ -515,6 +515,7 @@ const avvia=async(ripresa={})=>{
   map.on('error',e=>{if(e.sourceId==='foto'){if(++FOTO.errori>3)fotoPerse();return}console.warn('mappa:',e.error?.message)});
   map.on('sourcedata',e=>{if(e.sourceId==='foto'&&e.tile?.state==='loaded'){FOTO.errori=0;FOTO.viste++}});
   map.on('moveend',()=>{if(LIN.largo||GIRO.su)return;const c=map.getCenter();memoria.scrivi({c:[+c.lng.toFixed(5),+c.lat.toFixed(5)],z:+map.getZoom().toFixed(2),b:Math.round(map.getBearing())})});
+  map.on('style.load',aggiornaListe);          // liste o filtri cambiati prima che la mappa fosse pronta
   bussola();map.on('rotate',()=>{bussola();direzione()});
   ascoltaTocchi();
   map.on('moveend',()=>{if(!$('elenco').hidden&&POS.stato!=='attivo'){const prima=$('voci').textContent;quanti=40;riempiElenco();if($('voci').textContent!==prima)$('voci').scrollTop=0}});
