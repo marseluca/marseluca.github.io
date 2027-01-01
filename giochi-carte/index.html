@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Giochi di carte</title>
+<meta name="description" content="Le regole di scala quaranta, machiavelli e burraco, con esempi, punti e varianti." />
+<meta name="theme-color" content="#ffc531" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="Giochi di carte" />
+<link rel="manifest" href="giochi-carte.webmanifest" />
+<link rel="icon" href="icone/icon.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="icone/apple-touch-icon.png" />
+<link rel="preload" href="../font/gabarito.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="font/figtree.woff2" as="font" type="font/woff2" crossorigin />
+<!--
+  Per aggiungere un gioco:
+  1. copia una <a class="mazzo"> nella schermata iniziale;
+  2. copia un <article class="gioco"> e cambia id, data-gioco e testi;
+  3. aggiungi il suo colore in fondo a :root (--i-...), chiaro e scuro.
+
+  Le carte degli esempi si scrivono in data-c: valore + seme (c cuori,
+  q quadri, f fiori, p picche), "*" è il jolly. "!" dopo una carta = usata
+  come matta, "^" = arriva dalla mano. "|" separa due giochi.
+  Dopo ogni modifica aumenta il numero della cache in sw.js.
+-->
+<style>
+  @font-face { font-family: Gabarito; font-weight: 400 900; font-display: swap; src: url("../font/gabarito.woff2") format("woff2"); }
+  @font-face { font-family: Figtree; font-weight: 300 900; font-display: swap; src: url("font/figtree.woff2") format("woff2"); }
+
+  :root {
+    color-scheme: light dark;
+    --tavolo: #ffc531;        /* il tavolo della schermata iniziale */
+    --su-tavolo: #14224d;
+    --fondo: #ffffff;
+    --testo: #1a2345;
+    --fioco: #55607f;
+    --riga: #dde2ee;
+    --carta: #ffffff;
+    --bordo-carta: #c3cadb;
+    --rosso: #c41f3a;
+    --nero: #14224d;
+    --matta: #ffd76b;
+
+    --i-scala: #b81d37;
+    --i-machiavelli: #0b664a;
+    --i-burraco: #21409a;
+    --t-scala: #b81d37;       /* lo stesso colore usato per i testi */
+    --t-machiavelli: #0b664a;
+    --t-burraco: #21409a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --tavolo: #101b3b;
+      --su-tavolo: #f1f5ff;
+      --fondo: #0f1731;
+      --testo: #e8edfb;
+      --fioco: #a4b0d2;
+      --riga: #2a3660;
+      --carta: #eef1f9;
+      --bordo-carta: #eef1f9;
+      --i-scala: #a11a31;
+      --i-machiavelli: #0a5a42;
+      --i-burraco: #2a4bb0;
+      --t-scala: #ff8f9f;
+      --t-machiavelli: #63d3a8;
+      --t-burraco: #9db6ff;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--fondo); color: var(--testo);
+    font: 400 1.0625rem/1.55 Figtree, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3, .mazzo b, .fatti dd, .indice a { font-family: Gabarito, system-ui, sans-serif; }
+  [hidden] { display: none !important; }
+  a:focus-visible, .indice a:focus-visible { outline: 3px solid var(--testo); outline-offset: 3px; border-radius: 8px; }
+  .simboli { position: absolute; width: 0; height: 0; }
+
+  [data-gioco="scala"] { --inchiostro: var(--i-scala); --tinta: var(--t-scala); }
+  [data-gioco="machiavelli"] { --inchiostro: var(--i-machiavelli); --tinta: var(--t-machiavelli); }
+  [data-gioco="burraco"] { --inchiostro: var(--i-burraco); --tinta: var(--t-burraco); }
+
+  /* ---------- schermata iniziale: tre carte sul tavolo ---------- */
+  .tavolo {
+    min-height: 100vh; min-height: 100dvh;
+    background: var(--tavolo); color: var(--su-tavolo);
+    padding: max(34px, env(safe-area-inset-top)) 20px max(40px, env(safe-area-inset-bottom));
+    overflow: hidden;
+  }
+  .tavolo > div { max-width: 1000px; margin: 0 auto; }
+  .tavolo h1 { margin: 0; font-size: clamp(2.5rem, 11vw, 4.25rem); font-weight: 800; line-height: .98; letter-spacing: -.025em; }
+  .tavolo p { margin: 10px 0 0; font-size: 1.15rem; line-height: 1.35; text-wrap: balance; }
+  .mazzi { display: flex; flex-direction: column; margin-top: 28px; }
+  .mazzo {
+    position: relative;
+    display: block;
+    min-height: 184px; padding: 22px 20px 40px 92px;
+    border-radius: 18px;
+    background: #fff; color: #1a2345;
+    box-shadow: 0 0 0 1px rgb(20 34 77 / .16), 0 -5px 16px rgb(20 34 77 / .13);
+    text-decoration: none;
+    transform: rotate(var(--giro));
+    transition: transform .22s cubic-bezier(.2, .8, .3, 1);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .mazzo + .mazzo { margin-top: -22px; }
+  .mazzo:nth-child(1) { --giro: -1.6deg; }
+  .mazzo:nth-child(2) { --giro: 1.1deg; }
+  .mazzo:nth-child(3) { --giro: -.7deg; }
+  .mazzo:active { transform: rotate(0) scale(.985); }
+  .mazzo:focus-visible { outline: 4px solid var(--su-tavolo); outline-offset: 3px; border-radius: 18px; z-index: 2; }
+  .mazzo b { display: block; font-size: 2rem; font-weight: 800; line-height: 1.05; letter-spacing: -.02em; color: var(--segno); }
+  .mazzo > span:not(.angolo) { display: block; margin-top: 8px; font-size: 1.15rem; line-height: 1.35; }
+  .mazzo[data-gioco="scala"] { --segno: #b81d37; }
+  .mazzo[data-gioco="machiavelli"] { --segno: #0b664a; }
+  .mazzo[data-gioco="burraco"] { --segno: #21409a; }
+  .angolo {
+    position: absolute; left: 16px; top: 18px; width: 58px;
+    display: flex; flex-direction: column; align-items: center; gap: 5px;
+    font: 800 2.9rem/1 Gabarito, system-ui, sans-serif; letter-spacing: -.05em;
+    color: var(--segno);
+  }
+  .angolo svg { width: 34px; height: 34px; fill: currentColor; }
+  .angolo.sotto { display: none; }
+
+  @media (min-width: 760px) {
+    .tavolo { padding-top: 64px; }
+    .tavolo > div { text-align: center; }
+    .tavolo p { font-size: 1.3rem; }
+    .mazzi { flex-direction: row; justify-content: center; margin-top: 64px; }
+    .mazzo {
+      width: 300px; min-height: 430px; flex: none; padding: 0 30px;
+      display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;
+      transform-origin: 50% 130%;
+    }
+    .mazzo + .mazzo { margin: 0 0 0 -34px; }
+    .mazzo:nth-child(1) { --giro: -6deg; }
+    .mazzo:nth-child(2) { --giro: 0deg; }
+    .mazzo:nth-child(3) { --giro: 6deg; }
+    .mazzo b { font-size: 2.35rem; }
+    .mazzo > span:not(.angolo) { font-size: 1.1rem; }
+    .angolo.sotto { display: flex; left: auto; top: auto; right: 16px; bottom: 18px; transform: rotate(180deg); }
+  }
+  @media (hover: hover) and (min-width: 760px) {
+    .mazzo:hover { transform: rotate(var(--giro)) translateY(-18px); }
+  }
+
+  /* ---------- pagina di un gioco ---------- */
+  .testata { background: var(--inchiostro); color: #fff; padding: max(14px, env(safe-area-inset-top)) 20px 26px; }
+  .testata > div { max-width: 720px; margin: 0 auto; }
+  .torna {
+    display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-left: -4px; padding: 0 8px 0 4px;
+    color: #fff; text-decoration: none; font-weight: 600;
+  }
+  .torna svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+  .testata a:focus-visible { outline-color: #fff; }
+  .testata h1 { margin: 8px 0 0; font-size: clamp(2.5rem, 11.5vw, 4rem); font-weight: 800; line-height: 1; letter-spacing: -.025em; }
+  .testata p { margin: 12px 0 0; font-size: 1.125rem; line-height: 1.5; max-width: 60ch; }
+  .fatti { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; margin: 22px 0 0; }
+  .fatti div { border-top: 2px solid rgb(255 255 255 / .38); padding-top: 8px; }
+  .fatti dt { font-size: .95rem; line-height: 1.25; }
+  .fatti dd { margin: 1px 0 0; font-size: 1.25rem; font-weight: 700; line-height: 1.2; }
+
+  .indice {
+    position: sticky; top: 0; z-index: 5;
+    background: var(--fondo); border-bottom: 1px solid var(--riga);
+    padding-top: env(safe-area-inset-top);
+  }
+  .indice ul {
+    display: flex; gap: 4px; max-width: 744px; margin: 0 auto; padding: 8px 12px; list-style: none;
+    overflow-x: auto; scrollbar-width: none; scroll-padding: 0 40px;
+  }
+  .indice ul::-webkit-scrollbar { display: none; }
+  .indice a {
+    display: flex; align-items: center; min-height: 40px; padding: 0 13px; border-radius: 99px;
+    color: var(--testo); text-decoration: none; font-weight: 600; white-space: nowrap;
+  }
+  @media (min-width: 760px) {
+    .indice ul { max-width: 764px; gap: 0; }
+    .indice a { padding: 0 10px; font-size: 1rem; }
+  }
+  .indice a[aria-current] { background: var(--inchiostro); color: #fff; }
+
+  .corpo { max-width: 760px; margin: 0 auto; padding: 6px 20px max(56px, env(safe-area-inset-bottom)); }
+  .corpo section { padding-top: 30px; scroll-margin-top: calc(50px + env(safe-area-inset-top)); }
+  .corpo h2 { margin: 0 0 10px; font-size: 1.7rem; font-weight: 800; line-height: 1.1; letter-spacing: -.015em; color: var(--tinta); }
+  .corpo h3 { margin: 24px 0 4px; font-size: 1.2rem; font-weight: 700; line-height: 1.25; }
+  .corpo p { margin: 0 0 12px; max-width: 66ch; }
+  .corpo ul, .corpo ol { margin: 0 0 14px; padding-left: 1.25em; max-width: 64ch; }
+  .corpo li { margin-bottom: 7px; }
+  .corpo li::marker { color: var(--tinta); font-weight: 700; }
+  .corpo a { color: var(--tinta); }
+
+  /* ---------- carte ---------- */
+  figure { margin: 14px 0 20px; }
+  figcaption { margin-top: 8px; font-size: 1rem; line-height: 1.4; color: var(--fioco); max-width: 60ch; }
+  .carte { display: flex; flex-wrap: wrap; gap: 10px 22px; padding-top: 10px; }
+  .gruppo { display: flex; }
+  .c {
+    position: relative; flex: none; width: 46px; height: 66px; border-radius: 7px;
+    background: var(--carta); color: var(--nero); box-shadow: 0 0 0 1px var(--bordo-carta), -2px 0 5px rgb(20 34 77 / .12);
+    font: 800 1.15rem/1 Gabarito, system-ui, sans-serif; letter-spacing: -.04em;
+  }
+  .c + .c { margin-left: -12px; }
+  .c.rossa { color: var(--rosso); }
+  .c i { position: absolute; left: 4px; top: 5px; width: 24px; text-align: center; font-style: normal; }
+  .c svg { position: absolute; left: 8px; top: 26px; width: 16px; height: 16px; fill: currentColor; }
+  .c.matta { background: var(--matta); }
+  .c.jolly { color: var(--nero); }
+  .c.jolly svg { left: 5px; top: 7px; width: 23px; height: 23px; }
+  .c.mano { transform: translateY(-10px); }
+  @media (min-width: 560px) {
+    .c { width: 54px; height: 78px; font-size: 1.35rem; }
+    .c + .c { margin-left: -14px; }
+    .c i { width: 28px; top: 6px; }
+    .c svg { left: 9px; top: 31px; width: 19px; height: 19px; }
+    .c.jolly svg { width: 27px; height: 27px; }
+  }
+
+  table { border-collapse: collapse; width: 100%; max-width: 480px; margin: 6px 0 18px; }
+  th, td { padding: 9px 0; border-bottom: 1px solid var(--riga); text-align: left; font-weight: 400; vertical-align: top; }
+  td { text-align: right; padding-left: 16px; font: 700 1.15rem/1.35 Gabarito, system-ui, sans-serif; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  caption { text-align: left; font: 700 1.2rem/1.25 Gabarito, system-ui, sans-serif; padding: 8px 0 4px; }
+
+  .voci { margin: 0; max-width: 66ch; }
+  .voci dt { font-weight: 700; line-height: 1.35; }
+  .voci dd { margin: 3px 0 18px; }
+  .fonti { margin-top: 34px; padding-top: 14px; border-top: 1px solid var(--riga); font-size: 1rem; color: var(--fioco); }
+
+  @media (prefers-reduced-motion: reduce) { .mazzo { transition: none; } }
+  @media print { .indice, .torna { display: none; } }
+</style>
+</head>
+<body>
+<svg class="simboli" aria-hidden="true">
+  <symbol id="s-c" viewBox="0 0 24 24"><path d="M12 22C5 16 1.5 12.4 1.5 8A5.8 5.8 0 0 1 12 4.9 5.8 5.8 0 0 1 22.500 8C22.500 12.400 19 16 12 22Z"/></symbol>
+  <symbol id="s-q" viewBox="0 0 24 24"><path d="M12 1 20.500 12 12 23 3.500 12Z"/></symbol>
+  <symbol id="s-f" viewBox="0 0 24 24"><path d="M12 1.500A5 5 0 0 0 7.900 9.400 5.100 5.100 0 1 0 11 16.600C10.900 19 10 21 8 22.500H16C14 21 13.100 19 13 16.600A5.100 5.100 0 1 0 16.100 9.400 5 5 0 0 0 12 1.500Z"/></symbol>
+  <symbol id="s-p" viewBox="0 0 24 24"><path d="M12 1.500C7 6.500 2 9.600 2 14A4.800 4.800 0 0 0 11 16.600C10.900 19 10 21 8 22.500H16C14 21 13.100 19 13 16.600A4.800 4.800 0 0 0 22 14C22 9.600 17 6.500 12 1.500Z"/></symbol>
+  <symbol id="s-j" viewBox="0 0 24 24"><path d="M12 1.200 15.300 8.300 23 9.200 17.300 14.500 18.800 22.200 12 18.400 5.200 22.200 6.700 14.500 1 9.200 8.700 8.300Z"/></symbol>
+</svg>
+
+<main id="inizio" class="tavolo">
+  <div>
+    <h1>Giochi di carte</h1>
+    <p>Le regole, gli esempi e le risposte ai dubbi che nascono al tavolo.</p>
+    <nav class="mazzi" aria-label="Scegli un gioco">
+      <a class="mazzo" data-gioco="scala" href="#scala-quaranta">
+        <span class="angolo" aria-hidden="true">40<svg><use href="#s-c"/></svg></span>
+        <b>Scala quaranta</b>
+        <span>Servono 40 punti per calare la prima volta.</span>
+        <span class="angolo sotto" aria-hidden="true">40<svg><use href="#s-c"/></svg></span>
+      </a>
+      <a class="mazzo" data-gioco="machiavelli" href="#machiavelli">
+        <span class="angolo" aria-hidden="true">13<svg><use href="#s-f"/></svg></span>
+        <b>Machiavelli</b>
+        <span>13 carte a testa e un tavolo che tutti possono ricomporre.</span>
+        <span class="angolo sotto" aria-hidden="true">13<svg><use href="#s-f"/></svg></span>
+      </a>
+      <a class="mazzo" data-gioco="burraco" href="#burraco">
+        <span class="angolo" aria-hidden="true">7<svg><use href="#s-p"/></svg></span>
+        <b>Burraco</b>
+        <span>Con 7 carte in un solo gioco fai burraco e puoi chiudere.</span>
+        <span class="angolo sotto" aria-hidden="true">7<svg><use href="#s-p"/></svg></span>
+      </a>
+    </nav>
+  </div>
+</main>
+
+<!-- ==================== SCALA QUARANTA ==================== -->
+<article class="gioco" id="scala-quaranta" data-gioco="scala" data-nome="Scala quaranta" hidden>
+  <header class="testata"><div>
+    <a class="torna" href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12 15 19"/></svg>Tutti i giochi</a>
+    <h1>Scala quaranta</h1>
+    <p>Liberati di tutte le carte calando combinazioni sul tavolo. I punti sono penalità: li prende chi resta con carte in mano, e chi arriva a 101 è eliminato. Vince l'ultimo rimasto.</p>
+    <dl class="fatti">
+      <div><dt>Giocatori</dt><dd>Da 2 a 6</dd></div>
+      <div><dt>Carte a testa</dt><dd>13</dd></div>
+      <div><dt>Mazzi francesi</dt><dd>2, con 4 jolly</dd></div>
+      <div><dt>Per aprire</dt><dd>Almeno 40 punti</dd></div>
+    </dl>
+  </div></header>
+  <nav class="indice" aria-label="Sezioni"></nav>
+  <div class="corpo">
+    <section id="scala-quaranta/preparazione" data-voce="Preparazione">
+      <h2>Preparazione</h2>
+      <ul>
+        <li>Il mazziere dà 13 carte a testa, coperte e una alla volta.</li>
+        <li>Le altre formano il <b>tallone</b>, cioè il mazzo coperto da cui si pesca.</li>
+        <li>La prima carta del tallone si gira e dà inizio al <b>pozzo</b>, la pila degli scarti.</li>
+        <li>Comincia chi siede alla sinistra del mazziere.</li>
+      </ul>
+    </section>
+    <section id="scala-quaranta/turno" data-voce="Turno">
+      <h2>Il turno</h2>
+      <ol>
+        <li><b>Pesca</b> una carta dal tallone. Se hai già aperto, puoi prendere invece l'ultimo scarto, ma devi usarlo subito in un gioco sul tavolo.</li>
+        <li><b>Cala</b>, se vuoi e se puoi: combinazioni nuove oppure carte da attaccare a quelle già a terra.</li>
+        <li><b>Scarta</b> una carta. È obbligatorio e chiude il turno.</li>
+      </ol>
+    </section>
+    <section id="scala-quaranta/combinazioni" data-voce="Combinazioni">
+      <h2>Combinazioni</h2>
+      <h3>Tris e poker</h3>
+      <p>Tre o quattro carte dello stesso valore, con semi tutti diversi.</p>
+      <figure><div class="carte" data-c="8c 8f 8p"></div></figure>
+      <h3>Scala</h3>
+      <p>Almeno tre carte in fila dello stesso seme. L'asso va prima del 2 oppure dopo il re, mai in mezzo: K, A, 2 non vale.</p>
+      <figure><div class="carte" data-c="Qq Kq Aq"></div></figure>
+    </section>
+    <section id="scala-quaranta/apertura" data-voce="Apertura">
+      <h2>Apertura</h2>
+      <p>Aprire vuol dire calare per la prima volta. In quel turno le combinazioni che metti giù devono valere insieme <b>almeno 40 punti</b> e venire tutte dalla tua mano.</p>
+      <figure>
+        <div class="carte" data-c="10c Jc Qc | 4p 4q 4f"></div>
+        <figcaption>La scala vale 30 e il tris 12: con 42 punti si apre.</figcaption>
+      </figure>
+      <table>
+        <caption>Quanto valgono le carte per aprire</caption>
+        <tr><th scope="row">Dal 2 al 10</th><td>il loro numero</td></tr>
+        <tr><th scope="row">J, Q, K</th><td>10</td></tr>
+        <tr><th scope="row">Asso in un tris o dopo il re</th><td>11</td></tr>
+        <tr><th scope="row">Asso prima del 2</th><td>1</td></tr>
+        <tr><th scope="row">Jolly</th><td>la carta sostituita</td></tr>
+      </table>
+      <p>Una volta aperto, puoi calare giochi di qualsiasi valore e attaccare carte a tutte le combinazioni sul tavolo, anche a quelle degli altri.</p>
+    </section>
+    <section id="scala-quaranta/jolly" data-voce="Jolly">
+      <h2>Jolly</h2>
+      <ul>
+        <li>Prende il posto di una carta qualsiasi. In ogni combinazione ce ne può stare uno solo.</li>
+        <li>In un tris devi dire quale seme rappresenta; in una scala lo dice la posizione.</li>
+        <li>Se hai aperto e hai in mano la carta vera, puoi metterla al suo posto e riprenderti il jolly.</li>
+      </ul>
+      <figure>
+        <div class="carte" data-c="5p 6p * 8p"></div>
+        <figcaption>Il jolly fa da 7 di picche. Chi ha quel 7 può scambiarlo.</figcaption>
+      </figure>
+    </section>
+    <section id="scala-quaranta/chiusura" data-voce="Chiusura">
+      <h2>Chiusura</h2>
+      <ul>
+        <li>Chiudi quando <b>scarti l'ultima carta</b>. Non puoi calarle tutte: una va tenuta per lo scarto.</li>
+        <li>Nessuno può chiudere al primo giro.</li>
+        <li>Se il tallone finisce, si rimescola il pozzo lasciando a terra solo l'ultimo scarto.</li>
+      </ul>
+    </section>
+    <section id="scala-quaranta/punti" data-voce="Punti">
+      <h2>Punti</h2>
+      <p>Chi chiude segna 0. Gli altri sommano le carte che hanno ancora in mano.</p>
+      <table>
+        <caption>Carte rimaste in mano</caption>
+        <tr><th scope="row">Jolly</th><td>25</td></tr>
+        <tr><th scope="row">Asso</th><td>11</td></tr>
+        <tr><th scope="row">K, Q, J</th><td>10</td></tr>
+        <tr><th scope="row">Dal 2 al 10</th><td>il loro numero</td></tr>
+      </table>
+      <p>I punti si accumulano di mano in mano. A 101 o più si esce; gli altri continuano finché ne resta uno.</p>
+    </section>
+    <section id="scala-quaranta/dubbi" data-voce="Dubbi">
+      <h2>Dubbi al tavolo</h2>
+      <dl class="voci">
+        <dt>Posso attaccare una carta prima di aver aperto?</dt>
+        <dd>No. Prima servono i 40 punti, con combinazioni tue.</dd>
+        <dt>Posso prendere l'ultimo scarto e tenerlo in mano?</dt>
+        <dd>No. Lo prendi solo se lo metti subito in un gioco.</dd>
+        <dt>Posso scartare quello che voglio?</dt>
+        <dd>Finché non hai aperto, no: sono vietati il jolly e le carte che si attaccherebbero a un gioco già sul tavolo.</dd>
+        <dt>Posso scartare la carta che ho appena pescato?</dt>
+        <dd>Sì, se viene dal tallone.</dd>
+      </dl>
+    </section>
+    <section id="scala-quaranta/varianti" data-voce="Varianti">
+      <h2>Varianti</h2>
+      <p>Cambiano da tavolo a tavolo: decidetele prima della prima mano.</p>
+      <dl class="voci">
+        <dt>Limite più alto</dt>
+        <dd>Si è eliminati a 151 o a 201 punti, non a 101.</dd>
+        <dt>100 punti a chi non ha aperto</dt>
+        <dd>Chi non è riuscito ad aprire segna 100 fissi, senza contare le carte.</dd>
+        <dt>Aprire con lo scarto</dt>
+        <dd>Puoi prendere l'ultimo scarto anche prima di aver aperto, se lo usi proprio per l'apertura.</dd>
+        <dt>Chiusura senza scarto</dt>
+        <dd>Si può chiudere anche calando tutte le carte.</dd>
+        <dt>Chiusura in mano</dt>
+        <dd>Se qualcuno apre e chiude nello stesso turno, per gli altri i punti raddoppiano.</dd>
+        <dt>Rientro</dt>
+        <dd>Chi supera il limite torna in gioco con il punteggio più alto tra quelli ancora sotto il limite.</dd>
+        <dt>Più jolly insieme</dt>
+        <dd>Una combinazione può contenerne più di uno.</dd>
+      </dl>
+    </section>
+    <p class="fonti">Regole confrontate con <a href="https://www.pagat.com/rummy/scala40.html">pagat.com</a> e <a href="https://www.sisal.it/news/scala-40-alle-origini-del-gioco">Sisal</a>.</p>
+  </div>
+</article>
+
+<!-- ==================== MACHIAVELLI ==================== -->
+<article class="gioco" id="machiavelli" data-gioco="machiavelli" data-nome="Machiavelli" hidden>
+  <header class="testata"><div>
+    <a class="torna" href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12 15 19"/></svg>Tutti i giochi</a>
+    <h1>Machiavelli</h1>
+    <p>Resta senza carte prima degli altri. I giochi sul tavolo sono di tutti: puoi smontarli e ricomporli come vuoi, purché a fine turno ogni carta stia in una combinazione valida.</p>
+    <dl class="fatti">
+      <div><dt>Giocatori</dt><dd>Da 2 a 5</dd></div>
+      <div><dt>Carte a testa</dt><dd>13</dd></div>
+      <div><dt>Mazzi francesi</dt><dd>2, senza jolly</dd></div>
+      <div><dt>Per calare</dt><dd>Nessun minimo</dd></div>
+    </dl>
+  </div></header>
+  <nav class="indice" aria-label="Sezioni"></nav>
+  <div class="corpo">
+    <section id="machiavelli/preparazione" data-voce="Preparazione">
+      <h2>Preparazione</h2>
+      <ul>
+        <li>Il mazziere dà 13 carte a testa, coperte e una alla volta.</li>
+        <li>Le altre restano coperte al centro: è il mazzo da cui si pesca.</li>
+        <li>Comincia chi siede alla sinistra del mazziere.</li>
+        <li>Non esiste una pila degli scarti, perché in questo gioco non si scarta mai.</li>
+      </ul>
+    </section>
+    <section id="machiavelli/turno" data-voce="Turno">
+      <h2>Il turno</h2>
+      <p>Fai <b>una sola</b> di queste due cose, poi tocca al giocatore dopo.</p>
+      <ul>
+        <li><b>Giochi</b> una o più carte dalla mano, spostando quelle sul tavolo se ti serve.</li>
+        <li><b>Peschi</b> una carta, se non puoi o non vuoi giocare.</li>
+      </ul>
+    </section>
+    <section id="machiavelli/combinazioni" data-voce="Combinazioni">
+      <h2>Combinazioni</h2>
+      <h3>Tris e poker</h3>
+      <p>Tre o quattro carte dello stesso valore, con semi tutti diversi.</p>
+      <figure><div class="carte" data-c="Jc Jq Jf Jp"></div></figure>
+      <h3>Scala</h3>
+      <p>Almeno tre carte in fila dello stesso seme. L'asso va prima del 2 oppure dopo il re, mai in mezzo: K, A, 2 non vale.</p>
+      <figure><div class="carte" data-c="Af 2f 3f 4f"></div></figure>
+    </section>
+    <section id="machiavelli/ricomporre" data-voce="Ricomporre">
+      <h2>Ricomporre il tavolo</h2>
+      <p>È il cuore del gioco. Le regole sono tre:</p>
+      <ul>
+        <li>devi aggiungere almeno una carta dalla tua mano;</li>
+        <li>le carte già sul tavolo restano sul tavolo, non puoi riprenderle in mano;</li>
+        <li>alla fine non deve restare nessuna carta fuori da una combinazione.</li>
+      </ul>
+      <h3>Togliere una carta da una scala</h3>
+      <p>Hai il 7 di picche e il 7 di quadri. Sul tavolo c'è questa scala:</p>
+      <figure><div class="carte" data-c="4c 5c 6c 7c"></div></figure>
+      <p>Prendi il 7 di cuori e fai un tris. La scala resta valida, perché ha ancora tre carte.</p>
+      <figure>
+        <div class="carte" data-c="4c 5c 6c | 7c 7p^ 7q^"></div>
+        <figcaption>Le carte rialzate sono quelle che arrivano dalla mano.</figcaption>
+      </figure>
+      <h3>Dividere una scala in due</h3>
+      <p>Hai il secondo 5 di fiori e sul tavolo c'è una scala dal 3 al 7. La spezzi e il tuo 5 completa la seconda metà.</p>
+      <figure><div class="carte" data-c="3f 4f 5f | 5f^ 6f 7f"></div></figure>
+      <h3>Se non riesci a completare la mossa</h3>
+      <p>Rimetti il tavolo com'era, riprendi le tue carte e <b>pescane tre</b> di penalità.</p>
+    </section>
+    <section id="machiavelli/fine" data-voce="Fine e punti">
+      <h2>Fine e punti</h2>
+      <p>Vince chi gioca l'ultima carta che ha in mano. Se fate più mani, gli altri segnano <b>1 punto di penalità per ogni carta</b> rimasta: alla fine vince chi ne ha meno.</p>
+    </section>
+    <section id="machiavelli/dubbi" data-voce="Dubbi">
+      <h2>Dubbi al tavolo</h2>
+      <dl class="voci">
+        <dt>Posso giocare delle carte e poi pescare?</dt>
+        <dd>No, è una cosa o l'altra.</dd>
+        <dt>Posso spostare le carte del tavolo senza giocarne una mia?</dt>
+        <dd>No. Se non giochi niente, peschi.</dd>
+        <dt>Posso mettere due 7 di cuori nello stesso tris?</dt>
+        <dd>No, i semi devono essere tutti diversi. Il doppione può andare in un'altra combinazione.</dd>
+        <dt>Il mazzo è finito e nessuno ha chiuso: chi vince?</dt>
+        <dd>Non c'è una regola unica. La più semplice è far vincere chi ha meno carte in mano; a pari carte è pareggio.</dd>
+      </dl>
+    </section>
+    <section id="machiavelli/varianti" data-voce="Varianti">
+      <h2>Varianti</h2>
+      <p>Cambiano da tavolo a tavolo: decidetele prima della prima mano.</p>
+      <dl class="voci">
+        <dt>Con i jolly</dt>
+        <dd>Se ne aggiungono quattro, al massimo uno per combinazione. Per spostarne uno devi prima sostituirlo con la carta vera, e quella carta deve venire dalla tua mano.</dd>
+        <dt>Trentasei</dt>
+        <dd>La prima volta che cali, le tue combinazioni devono valere almeno 36 punti: le figure valgono 10, l'asso 1, le altre il loro numero.</dd>
+        <dt>Pesca obbligatoria</dt>
+        <dd>Ogni turno comincia pescando una carta, anche se poi giochi.</dd>
+        <dt>Più o meno carte</dt>
+        <dd>C'è chi ne dà 9, 12 o 15. Con più di cinque giocatori conviene darne meno.</dd>
+      </dl>
+    </section>
+    <p class="fonti">Regole confrontate con <a href="https://www.pagat.com/rummy/carousel.html">pagat.com</a>, <a href="https://en.wikipedia.org/wiki/Machiavelli_(Italian_card_game)">Wikipedia</a> e <a href="https://en.doc.boardgamearena.com/Gamehelpmachiavelli">Board Game Arena</a>.</p>
+  </div>
+</article>
+
+<!-- ==================== BURRACO ==================== -->
+<article class="gioco" id="burraco" data-gioco="burraco" data-nome="Burraco" hidden>
+  <header class="testata"><div>
+    <a class="torna" href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12 15 19"/></svg>Tutti i giochi</a>
+    <h1>Burraco</h1>
+    <p>Cala giochi insieme al tuo compagno e allungane almeno uno fino a 7 carte: quello è un burraco. Poi prendi il pozzetto, chiudi e conta i punti. La partita finisce a 2005 e vince la coppia che ne ha di più.</p>
+    <dl class="fatti">
+      <div><dt>Giocatori</dt><dd>4, a coppie</dd></div>
+      <div><dt>Carte a testa</dt><dd>11</dd></div>
+      <div><dt>Mazzi francesi</dt><dd>2, con 4 jolly</dd></div>
+      <div><dt>Si gioca a</dt><dd>2005 punti</dd></div>
+    </dl>
+  </div></header>
+  <nav class="indice" aria-label="Sezioni"></nav>
+  <div class="corpo">
+    <section id="burraco/preparazione" data-voce="Preparazione">
+      <h2>Preparazione</h2>
+      <ul>
+        <li>I compagni siedono uno di fronte all'altro. Ognuno riceve 11 carte coperte.</li>
+        <li>Si preparano due <b>pozzetti</b> da 11 carte coperte: sono le riserve, una per coppia.</li>
+        <li>Le altre carte formano il <b>tallone</b>, cioè il mazzo da cui si pesca.</li>
+        <li>La prima carta del tallone si gira e dà inizio al <b>monte degli scarti</b>.</li>
+      </ul>
+    </section>
+    <section id="burraco/turno" data-voce="Turno">
+      <h2>Il turno</h2>
+      <ol>
+        <li><b>Pesca</b> una carta dal tallone, oppure raccogli <b>tutto</b> il monte degli scarti.</li>
+        <li><b>Cala</b>, se vuoi, giochi nuovi o carte da attaccare a quelli della tua coppia. Per la prima calata non serve un minimo di punti.</li>
+        <li><b>Scarta</b> una carta.</li>
+      </ol>
+    </section>
+    <section id="burraco/giochi" data-voce="Giochi">
+      <h2>Giochi da calare</h2>
+      <h3>Combinazione</h3>
+      <p>Da tre a otto carte dello stesso valore, più una matta. I semi si possono ripetere. La coppia non può avere due combinazioni dello stesso valore.</p>
+      <figure><div class="carte" data-c="9c 9c 9p"></div></figure>
+      <h3>Sequenza</h3>
+      <p>Da tre a tredici carte in fila dello stesso seme, più una matta. L'asso va prima del 2 oppure dopo il re. Puoi averne due dello stesso seme, ma non unirle.</p>
+      <figure><div class="carte" data-c="6q 7q 8q 9q"></div></figure>
+    </section>
+    <section id="burraco/matte" data-voce="Matte">
+      <h2>Jolly e pinelle</h2>
+      <p>I jolly e i 2, chiamati <b>pinelle</b>, sono <b>matte</b>: prendono il posto di qualsiasi carta. In ogni gioco ce ne può stare una sola.</p>
+      <figure>
+        <div class="carte" data-c="Jp 2c! Kp"></div>
+        <figcaption>Il 2 di cuori fa da donna di picche.</figcaption>
+      </figure>
+      <h3>Il 2 naturale</h3>
+      <p>Un 2 messo al suo posto, sotto il 3 dello stesso seme, non conta come matta. Quindi in quella sequenza puoi aggiungerne una.</p>
+      <figure>
+        <div class="carte" data-c="2c 3c 4c 2f! 6c"></div>
+        <figcaption>Il 2 di cuori è naturale, il 2 di fiori fa da 5.</figcaption>
+      </figure>
+      <h3>Spostare una matta</h3>
+      <p>Una matta chiusa tra due carte si libera solo mettendo al suo posto la carta vera. Anche allora resta in quella sequenza: non può passare a un altro gioco.</p>
+    </section>
+    <section id="burraco/burraco" data-voce="Burraco">
+      <h2>I tre burrachi</h2>
+      <h3>Pulito, 200 punti</h3>
+      <p>Almeno 7 carte senza matte. Il 2 naturale va bene.</p>
+      <figure><div class="carte" data-c="5p 6p 7p 8p 9p 10p Jp"></div></figure>
+      <h3>Semipulito, 150 punti</h3>
+      <p>Una matta prima o dopo 7 carte pulite di fila, oppure 7 carte uguali più una matta.</p>
+      <figure><div class="carte" data-c="4q 5q 6q 7q 8q 9q 10q 2p!"></div></figure>
+      <h3>Sporco, 100 punti</h3>
+      <p>Almeno 7 carte con una matta, senza 7 carte pulite di fila.</p>
+      <figure><div class="carte" data-c="4q 5q 6q * 8q 9q 10q"></div></figure>
+    </section>
+    <section id="burraco/pozzetto" data-voce="Pozzetto">
+      <h2>Pozzetto</h2>
+      <p>Lo prende il primo della coppia che resta senza carte. Ci sono due modi:</p>
+      <ul>
+        <li><b>Al volo:</b> cali tutte le carte senza scartare. Prendi il pozzetto, continui lo stesso turno e alla fine scarti.</li>
+        <li><b>Con lo scarto:</b> l'ultima carta la scarti. Il turno finisce e giochi il pozzetto dal turno dopo.</li>
+      </ul>
+      <p>Per andare a pozzetto non serve avere un burraco.</p>
+    </section>
+    <section id="burraco/chiusura" data-voce="Chiusura">
+      <h2>Chiusura</h2>
+      <p>Chiudi la mano quando resti senza carte e queste tre condizioni sono vere:</p>
+      <ul>
+        <li>la tua coppia ha preso il pozzetto;</li>
+        <li>la tua coppia ha almeno un burraco;</li>
+        <li>l'ultima carta l'hai <b>scartata</b>, e non era una matta.</li>
+      </ul>
+      <p>La mano finisce anche quando nel tallone restano due carte. Chi ha pescato la terzultima gioca e scarta, poi si contano i punti senza il premio di chiusura.</p>
+    </section>
+    <section id="burraco/punti" data-voce="Punti">
+      <h2>Punti</h2>
+      <p>Somma le carte calate, i burrachi e la chiusura. Poi togli le carte rimaste in mano a te e al compagno.</p>
+      <table>
+        <caption>Valore delle carte</caption>
+        <tr><th scope="row">Jolly</th><td>30</td></tr>
+        <tr><th scope="row">Pinella (2)</th><td>20</td></tr>
+        <tr><th scope="row">Asso</th><td>15</td></tr>
+        <tr><th scope="row">K, Q, J, 10, 9, 8</th><td>10</td></tr>
+        <tr><th scope="row">7, 6, 5, 4, 3</th><td>5</td></tr>
+      </table>
+      <table>
+        <caption>Premi e penalità</caption>
+        <tr><th scope="row">Burraco pulito</th><td>+200</td></tr>
+        <tr><th scope="row">Burraco semipulito</th><td>+150</td></tr>
+        <tr><th scope="row">Burraco sporco</th><td>+100</td></tr>
+        <tr><th scope="row">Chiusura</th><td>+100</td></tr>
+        <tr><th scope="row">Pozzetto non preso</th><td>−100</td></tr>
+        <tr><th scope="row">Pozzetto preso ma mai giocato</th><td>− le sue carte</td></tr>
+      </table>
+    </section>
+    <section id="burraco/dubbi" data-voce="Dubbi">
+      <h2>Dubbi al tavolo</h2>
+      <dl class="voci">
+        <dt>Devo pescare a ogni turno?</dt>
+        <dd>Sì: una carta dal tallone o tutto il monte degli scarti. Solo dopo un pozzetto al volo continui senza pescare di nuovo.</dd>
+        <dt>Mi resta una carta e non abbiamo un burraco: posso scartarla?</dt>
+        <dd>Sì, se la tua coppia non ha ancora preso il pozzetto: lo prendi adesso. Se l'ha già preso, no, perché sarebbe una chiusura. Finché non avete un burraco, tieni almeno due carte prima dello scarto.</dd>
+        <dt>Posso spostare il 2 naturale e usarlo come matta?</dt>
+        <dd>
+          Sì, se in quella sequenza non c'è già un'altra matta. Da lì però si muove solo quando arriva la carta vera.
+          <figure>
+            <div class="carte" data-c="3p 4p 5p 6p 2p! 8p^"></div>
+            <figcaption>Il 2 di picche era sotto il 3. Ora fa da 7 e ti permette di attaccare l'8.</figcaption>
+          </figure>
+        </dd>
+        <dt>Raccolgo un monte di una sola carta: posso riscartarla subito?</dt>
+        <dd>No, a meno che tu ne abbia in mano una identica.</dd>
+        <dt>Posso attaccare carte ai giochi degli avversari?</dt>
+        <dd>No, solo a quelli della tua coppia.</dd>
+        <dt>Posso scartare un jolly o una pinella?</dt>
+        <dd>Sì, tranne quando chiudi.</dd>
+      </dl>
+    </section>
+    <section id="burraco/varianti" data-voce="Varianti">
+      <h2>Varianti</h2>
+      <p>Cambiano da tavolo a tavolo: decidetele prima della prima mano.</p>
+      <dl class="voci">
+        <dt>In due</dt>
+        <dd>Ognuno gioca per sé, con 11 carte e un pozzetto a testa. Il resto non cambia.</dd>
+        <dt>In tre</dt>
+        <dd>I pozzetti sono da 18 e da 11 carte. Il primo che resta senza carte prende quello da 18 e gioca da solo; gli altri due diventano compagni e prendono quello da 11.</dd>
+        <dt>Senza semipulito</dt>
+        <dd>Il burraco semipulito vale come quello sporco: 100 punti.</dd>
+        <dt>Burraco reale e super burraco</dt>
+        <dd>Il reale è la sequenza completa dall'asso al re senza matte e vale 300. Il super è una combinazione di 8 carte uguali senza matte e vale 250.</dd>
+        <dt>Partita corta</dt>
+        <dd>Si gioca a 1005 punti.</dd>
+        <dt>Nei tornei</dt>
+        <dd>Chi prende il pozzetto con lo scarto può guardarlo solo dopo che il compagno ha scartato. Se nessuna delle due coppie l'ha preso, i 100 punti di penalità non si contano.</dd>
+      </dl>
+    </section>
+    <p class="fonti">Regole confrontate con il <a href="https://burracocloud.it/uploads/comunicati/2026/07/8_0060353b4682_codice_di_gara_edizione_2026_aggironato_con_la_variante_brasiliana-1.pdf">codice di gara FIBUR 2026</a> (la Federazione Italiana Burraco), <a href="https://www.pagat.com/rummy/burraco.html">pagat.com</a> e <a href="https://www.burraconline.com/en/how-to-play/">Burraconline</a>.</p>
+  </div>
+</article>
+
+<script>
+  /* ---- disegna le carte degli esempi ---- */
+  const SEMI = { c: "cuori", q: "quadri", f: "fiori", p: "picche" };
+  const NOMI = { A: "asso", J: "fante", Q: "donna", K: "re" };
+  document.querySelectorAll(".carte").forEach(el => {
+    const letto = [];
+    el.innerHTML = el.dataset.c.split("|").map(g => {
+      const nomi = [];
+      const html = g.trim().split(/\s+/).map(t => {
+        const mano = t.includes("^") ? " mano" : "";
+        if (t[0] === "*") { nomi.push("jolly"); return `<span class="c jolly matta${mano}"><svg><use href="#s-j"/></svg></span>`; }
+        const [, v, s, m] = t.match(/^(\d+|[AJQK])([cqfp])(!?)/);
+        nomi.push(`${NOMI[v] || v} di ${SEMI[s]}${m ? " come matta" : ""}${mano ? " dalla mano" : ""}`);
+        return `<span class="c${"cq".includes(s) ? " rossa" : ""}${m ? " matta" : ""}${mano}"><i>${v}</i><svg><use href="#s-${s}"/></svg></span>`;
+      }).join("");
+      letto.push(nomi.join(", "));
+      return `<span class="gruppo">${html}</span>`;
+    }).join("");
+    el.setAttribute("role", "img");
+    el.setAttribute("aria-label", letto.join("; poi "));
+  });
+
+  /* ---- indice di ogni gioco ---- */
+  const giochi = [...document.querySelectorAll(".gioco")];
+  giochi.forEach(g => {
+    g.querySelector(".indice").innerHTML = "<ul>" + [...g.querySelectorAll("section")]
+      .map(s => `<li><a href="#${s.id}">${s.dataset.voce}</a></li>`).join("") + "</ul>";
+  });
+
+  /* ---- passaggio tra schermate: #burraco oppure #burraco/punti ---- */
+  const inizio = document.getElementById("inizio");
+  const tema = document.querySelector('meta[name="theme-color"]');
+  const colore = (el, nome) => getComputedStyle(el).getPropertyValue(nome).trim();
+  let aperto = null;
+
+  function mostra() {
+    const voce = decodeURIComponent(location.hash.slice(1));
+    const gioco = giochi.find(g => g.id === voce.split("/")[0]) || null;
+    const cambiato = gioco !== aperto;
+    aperto = gioco;
+    inizio.hidden = !!gioco;
+    giochi.forEach(g => { g.hidden = g !== gioco; });
+    document.title = gioco ? `${gioco.dataset.nome} | Giochi di carte` : "Giochi di carte";
+    tema.content = gioco ? colore(gioco, "--inchiostro") : colore(document.documentElement, "--tavolo");
+    const sezione = voce.includes("/") && document.getElementById(voce);
+    if (sezione) sezione.scrollIntoView();
+    else if (cambiato) scrollTo(0, 0);
+    segna();
+  }
+
+  /* la voce dell'indice segue la sezione che stai leggendo */
+  function segna() {
+    if (!aperto) return;
+    const limite = aperto.querySelector(".indice").offsetHeight + 24;
+    const sezioni = [...aperto.querySelectorAll("section")];
+    const infondo = innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
+    const ora = infondo ? sezioni.at(-1) : sezioni.filter(s => s.getBoundingClientRect().top <= limite).at(-1);
+    aperto.querySelectorAll(".indice a").forEach(a => {
+      const attiva = !!ora && a.hash === "#" + ora.id;
+      if (attiva === a.hasAttribute("aria-current")) return;
+      a.toggleAttribute("aria-current", attiva);
+      if (attiva) {
+        a.setAttribute("aria-current", "true");
+        const ul = a.closest("ul");
+        ul.scrollTo({ left: a.offsetLeft - ul.offsetLeft - (ul.clientWidth - a.offsetWidth) / 2 });
+      }
+    });
+  }
+
+  document.addEventListener("click", e => {
+    const a = e.target.closest("a");
+    if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    if (a.matches(".mazzo")) { e.preventDefault(); history.pushState({ daInizio: true }, "", a.hash); mostra(); }
+    else if (a.matches(".indice a")) { e.preventDefault(); history.replaceState(history.state, "", a.hash); mostra(); }
+    else if (a.matches(".torna")) {
+      e.preventDefault();
+      if (history.state?.daInizio) history.back();
+      else { history.replaceState(null, "", location.pathname); mostra(); }
+    }
+  });
+  addEventListener("popstate", mostra);
+  addEventListener("hashchange", mostra);
+  addEventListener("scroll", segna, { passive: true });
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", mostra);
+  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+  mostra();
+
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
