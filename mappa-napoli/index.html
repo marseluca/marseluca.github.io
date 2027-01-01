@@ -176,6 +176,8 @@ body:has(#tratta:not([hidden])){--fila:0px}body:has(#tratta:not([hidden])) :is(#
 #l-fermate button[aria-current=true]{background:color-mix(in srgb,var(--blu) 12%,transparent)}
 #zoom{display:none;gap:10px}
 @media (hover:hover) and (pointer:fine){#zoom{display:grid}}
+/* foto dall’alto: acceso è blu come gli altri; se i pannelli non lasciano posto, si toglie */
+#comandi #foto svg{width:26px;height:26px;stroke-width:1.8}#foto .p{fill:currentColor;stroke-width:1}#comandi #foto[aria-pressed=true]{background:var(--blu);color:var(--su-blu);box-shadow:0 0 0 3px var(--carta),var(--ombra)}#comandi #foto.copri{display:none}
 #comandi #posizione{width:60px;height:60px;color:var(--blu)}
 #posizione svg{width:30px;height:30px}
 #posizione .barra{display:none}
@@ -200,6 +202,7 @@ body:has(#tratta:not([hidden])){--fila:0px}body:has(#tratta:not([hidden])) :is(#
     <button id="piu" type="button" aria-label="Ingrandisci"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
     <button id="meno" type="button" aria-label="Riduci"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
   </div>
+  <button id="foto" type="button" aria-label="Vista satellitare" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="p" d="M6.20 9.70L2.45 5.96L6.56 1.85L10.30 5.60zM13.70 17.20L17.44 20.95L21.55 16.84L17.80 13.10z"/><path d="M12 14.94L8.46 11.40L12 7.86L15.54 11.40zM10.23 9.63L8.25 7.65M13.77 13.17L15.75 15.15M2.600 15.600a5.800 5.800 0 0 1 5.800 5.800"/><circle class="p" cx="3.700" cy="20.300" r="1.100"/></svg></button>
   <button id="posizione" type="button" data-stato="spento" aria-label="Mostra la mia posizione" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.500"/><circle class="centro" cx="12" cy="12" r="2.200"/><path d="M12 2v3.500M12 18.500V22M2 12h3.500M18.500 12H22"/><path class="barra" d="M4 4 20 20" stroke-width="2.600"/></svg></button>
 </div>
 
@@ -284,6 +287,7 @@ body:has(:is(#scheda,#tratta,#filtri,#elenco,#linea):not([hidden])) #installa{di
   <p>Percorsi e fermate delle linee: <a href="https://www.anm.it" target="_blank" rel="noopener">ANM</a> (CC BY 4.0) ed <a href="https://www.eavsrl.it/open-data/" target="_blank" rel="noopener">EAV</a> (IODL 2.0), orari del 13 dicembre 2026; treni da Trenitalia (CC BY 4.0), orario del 28 dicembre 2026; binari di OpenStreetMap. Dove la linea è tratteggiata il tracciato è indicativo. Deviazioni e scioperi non sono compresi.</p>
   <p>Per distinguere le linee tra loro, alcuni colori non sono quelli ufficiali.</p>
   <p>Percorsi: <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">OSRM su server FOSSGIS</a>. Quando chiedi le indicazioni, partenza e destinazione vengono inviate a questo servizio. L’indirizzo di casa resta salvato solo su questo dispositivo.</p>
+  <p>Vista satellitare: foto aeree del volo 2023, © <a href="https://geoportale.agea.gov.it/" target="_blank" rel="noopener">AGEA – Agenzia per le Erogazioni in Agricoltura</a>, licenza CC BY 4.0. Mentre è accesa, le foto della zona che guardi vengono chieste ai server di AGEA.</p>
   <button id="i-installa" type="button" hidden>Installa l’app</button>
   <button id="i-chiudi" type="button">Chiudi</button>
 </dialog>
@@ -343,7 +347,7 @@ const metri=(a,b)=>Math.hypot((a[0]-b[0])*84205,(a[1]-b[1])*111050);
 
 /* ---- stile cartografico, chiaro e scuro ---- */
 const scuro=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme:dark)').matches};
-const stile=n=>{
+const stileMappa=n=>{
 const C=n?{fuori:'#06202f',terra:'#1f2b38',casa:'#5a463c',casab:'#735a4b',pub:'#84503f',acqua:'#1d5e86',parco:'#24493a',bosco:'#1f4033',prato:'#2a4a3a',campi:'#33402f',sport:'#2c5a4c',cimi:'#2c4339',scuola:'#363a48',osp:'#47334a',piazza:'#2d3d4c',ind:'#28343f',pista:'#3a4753',strada:'#465866',bordo:'#141d26',pri:'#a9803a',sec:'#7d6a48',mot:'#c06a2c',txt:'#ebf4fa',alone:'#17222d',via:'#e3edf4',sent:'#93866a',ferro:'#7f8fa0',tram:'#d98a95',albero:'#2f6a4c',quart:'#ffd876',acquat:'#a9d6f0',civ:'#d0b8a2',confine:'#7cc6f7'}
 :{fuori:'#0e74b8',terra:'#f8f3ea',casa:'#f1d6b5',casab:'#dcb48a',pub:'#e8a383',acqua:'#8cc9ea',parco:'#c5dea9',bosco:'#adcd92',prato:'#d5e6ba',campi:'#e7e5c2',sport:'#b5ddc3',cimi:'#cad9bd',scuola:'#f0e7d9',osp:'#f7dcd9',piazza:'#fffaf1',ind:'#ece7df',pista:'#d5d6d8',strada:'#ffffff',bordo:'#d2c3ac',pri:'#ffd25e',sec:'#ffe7a3',mot:'#f59342',txt:'#123047',alone:'#ffffff',via:'#3b3228',sent:'#a5815a',ferro:'#7a7f8c',tram:'#c2566a',albero:'#7fb46a',quart:'#0b5488',acquat:'#1b628f',civ:'#80604a',confine:'#ffffff'};
 const K=['get','k'],M=(o,d)=>['match',K,...Object.entries(o).flat(),d],I=(...s)=>['interpolate',['exponential',1.6],['zoom'],...s];
@@ -409,6 +413,33 @@ L('piazze','nomi','symbol',{minzoom:16,filter:['any',['!',['has','q']],['==',['g
 L('rioni','nomi','symbol',{minzoom:13.300,maxzoom:15.600,filter:['==',['get','q'],1],layout:{'text-field':['get','n'],'text-font':['Targa medium'],'text-size':14,'text-max-width':7,'text-padding':6},paint:{'text-color':C.quart,'text-halo-color':C.alone,'text-halo-width':1.8,'text-opacity':.85}}),
 L('quartieri','nomi','symbol',{minzoom:10,maxzoom:15.200,filter:['==',['get','q'],2],layout:{'text-field':['get','n'],'text-font':['Targa bold'],'text-size':['interpolate',['linear'],['zoom'],10,11,11.5,14,14,19],'text-max-width':7,'text-padding':4,'text-line-height':1},paint:{'text-color':C.quart,'text-halo-color':C.alone,'text-halo-width':2}}),
 nomiF('linea-n',13,['all',['!',['has','p']],['!',['has','r']]]),nomiF('linea-r',6,['all',['!',['has','p']],['has','r']]),nomiF('linea-c',0,['has','p'],{'text-font':['Targa bold'],'text-size':16,'text-radial-offset':.9})]}};
+/* ---- vista satellitare: foto aeree AGEA sotto vie, nomi, linee e luoghi ----
+   Si parte dallo stile scuro (scritte chiare con alone), si tolgono i disegni che coprirebbero la foto e le vie restano un velo, che sparisce da vicino.
+   L'acqua resta sotto la foto: al largo le foto sono vuote. Il livello più fitto è il 18, circa 40 cm per punto. */
+const FOTO={anno:2023,fuori:'#0e74b8',su:false,sospesa:false,errori:0,viste:0,timer:0};
+const COPRONO=new Set(['zone','verde','sport','fiumi','sentieri','gallerie','bordi','case','binari','traverse','ponti-b','viali','alberi']);
+const conFoto=s=>{
+  s.sources.foto={type:'raster',tiles:[`https://geoportale.agea.gov.it/image/rest/services/AgEA/Ortofoto_AgEA_${FOTO.anno}/ImageServer/tile/{z}/{y}/{x}`],tileSize:devicePixelRatio>=1.500&&!navigator.connection?.saveData?128:256,maxzoom:18,bounds:CONF};
+  s.layers=s.layers.flatMap(l=>{const p=l.paint;
+    if(COPRONO.has(l.id))return[];
+    if(l.id==='acqua'){p['fill-color']='#41596c';return[l,{id:'foto',type:'raster',source:'foto',paint:{'raster-fade-duration':150}}]}
+    if(l.id==='fuori'&&!scuro())p['fill-color']=FOTO.fuori;
+    if(l.id==='strade'||l.id==='ponti'){p['line-color']=['match',['get','k'],['mot','pri'],'#ffe2a0','#fff'];p['line-opacity']=['interpolate',['linear'],['zoom'],10,.34,13,.4,15.500,.32,17.300,0]}
+    if(l.type==='symbol'){p['text-halo-color']='#0d1424';p['text-halo-width']=1.9;if(l.id==='civici')p['text-color']='#ffe9bd'}
+    return[l]});
+  return s};
+const stile=()=>FOTO.su?conFoto(stileMappa(true)):stileMappa(scuro());
+const CREDITI=$('fonti').textContent;
+const vistaFoto=(su,ricorda=true)=>{
+  if(su&&navigator.onLine===false)return avvisa('La vista satellitare ha bisogno della rete.');
+  Object.assign(FOTO,{su,sospesa:false,errori:0,viste:0});clearTimeout(FOTO.timer);if(su)FOTO.timer=setTimeout(()=>{if(!FOTO.viste&&!document.hidden&&map?.getSource('foto')&&!map.isSourceLoaded('foto'))fotoPerse()},15000);
+  if(ricorda)try{localStorage.setItem('mappa-napoli-foto',su?'1':'0')}catch{}
+  $('foto').setAttribute('aria-pressed',su);$('fonti').textContent=su?`Foto AGEA ${FOTO.anno} · © OpenStreetMap`:CREDITI;
+  map?.setStyle(stile(),{diff:true})};
+/* le foto non arrivano: si torna alla mappa, e la vista si riaccende da sola quando torna la rete */
+const fotoPerse=()=>{if(!FOTO.su)return;vistaFoto(false,false);FOTO.sospesa=true;avvisa(navigator.onLine===false?'Senza rete le foto non arrivano: torno alla mappa.':'Le foto non arrivano: torno alla mappa. Riprova più tardi.')};
+addEventListener('online',()=>{if(FOTO.sospesa&&map)vistaFoto(true,false)});
+$('foto').onclick=()=>vistaFoto(!FOTO.su);
 /* linee già disegnate sulla mappa: opacità piena, ridotta quando si mostra un percorso */
 const TENUI={tram:.85,'linee-b':.75,linee:1};
 const vuoto={type:'FeatureCollection',features:[]};
@@ -433,21 +464,23 @@ const avvia=async(ripresa={})=>{
     [COMUNE,ICONE,LINEE]=await Promise.all([leggi('comune.json'),leggi('icone.json'),leggi('linee.json')]);passo(45,'Preparo le vie');await caratteri;passo(60);
     maplibregl.addProtocol('to',async({url})=>{const [,s,z,x,y]=url.match(/to:\/\/(\w)\/(\d+)\/(\d+)\/(\d+)/),n=`${s}${z}-${x}-${y}`;return{data:ELENCO.has(n)?codifica(await leggi(`t/${ELENCO.get(n)}.json?v=${DATI}`)):new ArrayBuffer(0)}});
     const v=ripresa.vista||memoria.leggi();
-    map=new maplibregl.Map({container:'mappa',style:stile(scuro()),center:v?.c||[14.243,40.8537],zoom:v?.z||10.500,bearing:v?.b||0,minZoom:ZOOM_MINIMO,maxZoom:19.500,maxPitch:0,pitchWithRotate:false,attributionControl:false,maxBounds:LIMITI,fadeDuration:150,locale:{'Map.Title':'Mappa di Napoli'}});
+    if(!map){let su=false;try{su=localStorage.getItem('mappa-napoli-foto')==='1'}catch{}if(su&&navigator.onLine===false)FOTO.sospesa=true;else if(su)vistaFoto(true,false)}
+    map=new maplibregl.Map({container:'mappa',style:stile(),center:v?.c||[14.243,40.8537],zoom:v?.z||10.500,bearing:v?.b||0,minZoom:ZOOM_MINIMO,maxZoom:19.500,maxPitch:0,pitchWithRotate:false,attributionControl:false,maxBounds:LIMITI,fadeDuration:150,locale:{'Map.Title':'Mappa di Napoli'}});
   }catch(e){console.error(e);return guasto('Non riesco ad aprire la mappa su questo dispositivo. Riprova tra poco.')}
   map.touchPitch.disable();if(!ripresa.vista&&!memoria.leggi())mostraTutto(false);
   map.on('styleimagemissing',({id})=>{const [k,tinta]=id.split('|');if(TIPI[k]&&!map.hasImage(id)){const c=disegna(k,22,3,tinta),g=c.getContext('2d');map.addImage(id,g.getImageData(0,0,c.width,c.height),{pixelRatio:3})}});
   let visti=0;map.on('sourcedata',e=>{if(e.tile&&visti<8)passo(60+ ++visti*5,'Disegno le vie')});
   const via=()=>{$('avvio').classList.add('via');setTimeout(()=>$('avvio').hidden=true,500)};
-  map.once('idle',via);setTimeout(via,9000);
-  map.on('error',e=>console.warn('mappa:',e.error?.message));
+  map.once('idle',via);setTimeout(via,FOTO.su?4000:9000);
+  map.on('error',e=>{if(e.sourceId==='foto'){if(++FOTO.errori>3)fotoPerse();return}console.warn('mappa:',e.error?.message)});
+  map.on('sourcedata',e=>{if(e.sourceId==='foto'&&e.tile?.state==='loaded'){FOTO.errori=0;FOTO.viste++}});
   map.on('moveend',()=>{if(LIN.largo)return;const c=map.getCenter();memoria.scrivi({c:[+c.lng.toFixed(5),+c.lat.toFixed(5)],z:+map.getZoom().toFixed(2),b:Math.round(map.getBearing())})});
   bussola();map.on('rotate',()=>{bussola();direzione()});
   ascoltaTocchi();
   map.on('moveend',()=>{if(!$('elenco').hidden&&POS.stato!=='attivo'){const prima=$('voci').textContent;quanti=40;riempiElenco();if($('voci').textContent!==prima)$('voci').scrollTop=0}});
   map.on('dragstart',()=>{if(POS.segue){POS.segue=false;pulsante()}});
   for(const e of ['touchstart','mousedown'])map.on(e,()=>document.activeElement?.matches('input')&&document.activeElement.blur());
-  const ridisegna=()=>map.setStyle(stile(scuro()),{diff:true});
+  const ridisegna=()=>map.setStyle(stile(),{diff:true});
   const temaOss=new MutationObserver(ridisegna);temaOss.observe(document.documentElement,{attributeFilter:['data-theme']});
   matchMedia('(prefers-color-scheme:dark)').addEventListener('change',ridisegna);
   map.on('styledata',()=>{if(POS.ultima&&POS.stato==='attivo')cerchio()});
@@ -463,7 +496,7 @@ const luogoIo=u=>({n:'La mia posizione',t:'io',x:u.x,y:u.y});
 const quota=()=>{const e=['scheda','rotta','filtri','elenco','linea'].map($).find(e=>!e.hidden);document.documentElement.style.setProperty('--alza',e?e.offsetHeight+6+'px':'0px');$('fonti').classList.toggle('su',!!e);
   const t=!$('tratta').hidden;document.documentElement.style.setProperty('--cima',t?$('campi').offsetHeight+$('modi').offsetHeight+'px':'50px');
   /* se i pannelli lasciano poco spazio, la bussola si affianca al pulsante della posizione; se non ne lasciano, si toglie */
-  const giu=$('nord').offsetTop+54,fondo=innerHeight-30-(e&&innerWidth<760?e.offsetHeight+6:0);$('nord').classList.toggle('sposta',fondo-$('comandi').offsetHeight<giu);$('nord').classList.toggle('copri',fondo+18<giu)};
+  const giu=$('nord').offsetTop+54,fondo=innerHeight-30-(e&&innerWidth<760?e.offsetHeight+6:0);$('foto').classList.remove('copri');$('foto').classList.toggle('copri',fondo-$('comandi').offsetHeight<giu-54);$('nord').classList.toggle('sposta',fondo-$('comandi').offsetHeight<giu);$('nord').classList.toggle('copri',fondo+18<giu)};
 const osservaPannelli=new ResizeObserver(quota);osservaPannelli.observe($('scheda'));osservaPannelli.observe($('rotta'));osservaPannelli.observe($('filtri'));osservaPannelli.observe($('elenco'));osservaPannelli.observe($('linea'));osservaPannelli.observe($('modi'));addEventListener('resize',quota);
 /* il tasto Indietro del telefono chiude il pannello invece dell'app */
 if(history.state?.p)history.replaceState(null,'');
