@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Le app di Luca</title>
+<meta name="description" content="Mappe, conti, spesa, fantacalcio e appunti: i collegamenti a tutte le app di marseluca.github.io." />
+<meta name="theme-color" content="#d5dad7" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#2a3034" media="(prefers-color-scheme: dark)" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232a3034'/%3E%3Cg fill='none' stroke-linecap='round' stroke-width='7'%3E%3Cpath d='M44 10C44 26 20 38 20 54' stroke='%2335b873'/%3E%3Cpath d='M20 10C20 26 44 38 44 54' stroke='%232a3034' stroke-width='13'/%3E%3Cpath d='M20 10C20 26 44 38 44 54' stroke='%23ffca2e'/%3E%3C/g%3E%3C/svg%3E" />
+<link rel="preload" href="mappa-torino/lib/barlow-semi-condensed-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
+<!--
+  La pagina è un bus CAN: un doppino intrecciato con una resistenza da 120 Ω a
+  ogni capo, e ogni app è un nodo attaccato al cavo.
+
+  Per aggiungere un'app: copia un <li> nel gruppo giusto e cambia indirizzo,
+  icona, nome e descrizione. Il cavo si allunga da solo.
+-->
+<style>
+  @font-face { font-family: "Barlow Semi Condensed"; font-weight: 500; font-display: swap;
+    src: url("mappa-torino/lib/barlow-semi-condensed-latin-500-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Barlow Semi Condensed"; font-weight: 600; font-display: swap;
+    src: url("mappa-torino/lib/barlow-semi-condensed-latin-600-normal.woff2") format("woff2"); }
+
+  :root {
+    color-scheme: light dark;
+    --fondo: #d5dad7;        /* grigio dei quadri elettrici */
+    --testo: #1b2326;
+    --fioco: #475255;
+    --can-h: #f4bd12;
+    --can-l: #1f9a5b;
+    --morsetto: #1b2326;
+    --bordo-h: #6d5200;
+    --bordo-l: #0c4a2b;
+    --doppino: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='56' viewBox='0 0 28 56' preserveAspectRatio='none'%3E%3Cg fill='none'%3E%3Cpath d='M21.80 -2.00L22.00 0.14L21.74 2.29L21.03 4.43L19.92 6.57L18.47 8.71L16.76 10.86L14.90 13.00L12.98 15.14L11.12 17.29L9.42 19.43L7.99 21.57L6.91 23.71L6.23 25.86L6.00 28.00L6.23 30.14L6.91 32.29L7.99 34.43L9.42 36.57L11.12 38.71L12.98 40.86L14.90 43.00L16.76 45.14L18.47 47.29L19.92 49.43L21.03 51.57L21.74 53.71L22.00 55.86L21.80 58.00' stroke='%230c4a2b' stroke-width='6.4'/%3E%3Cpath d='M21.80 -2.00L22.00 0.14L21.74 2.29L21.03 4.43L19.92 6.57L18.47 8.71L16.76 10.86L14.90 13.00L12.98 15.14L11.12 17.29L9.42 19.43L7.99 21.57L6.91 23.71L6.23 25.86L6.00 28.00L6.23 30.14L6.91 32.29L7.99 34.43L9.42 36.57L11.12 38.71L12.98 40.86L14.90 43.00L16.76 45.14L18.47 47.29L19.92 49.43L21.03 51.57L21.74 53.71L22.00 55.86L21.80 58.00' stroke='%231f9a5b' stroke-width='4'/%3E%3Cpath d='M6.20 -2.00L6.00 0.14L6.26 2.29L6.97 4.43L8.08 6.57L9.53 8.71L11.24 10.86L13.10 13.00L15.02 15.14L16.88 17.29L18.58 19.43L20.01 21.57L21.09 23.71L21.77 25.86L22.00 28.00L21.77 30.14L21.09 32.29L20.01 34.43L18.58 36.57L16.88 38.71L15.02 40.86L13.10 43.00L11.24 45.14L9.53 47.29L8.08 49.43L6.97 51.57L6.26 53.71L6.00 55.86L6.20 58.00' stroke='%236d5200' stroke-width='6.4'/%3E%3Cpath d='M6.20 -2.00L6.00 0.14L6.26 2.29L6.97 4.43L8.08 6.57L9.53 8.71L11.24 10.86L13.10 13.00L15.02 15.14L16.88 17.29L18.58 19.43L20.01 21.57L21.09 23.71L21.77 25.86L22.00 28.00L21.77 30.14L21.09 32.29L20.01 34.43L18.58 36.57L16.88 38.71L15.02 40.86L13.10 43.00L11.24 45.14L9.53 47.29L8.08 49.43L6.97 51.57L6.26 53.71L6.00 55.86L6.20 58.00' stroke='%23f4bd12' stroke-width='4'/%3E%3Cpath d='M8.17 34.72L8.50 35.24L8.85 35.76L9.21 36.28L9.59 36.80L9.99 37.32L10.40 37.84L10.82 38.36L11.26 38.88L11.70 39.40L12.15 39.92L12.61 40.44L13.07 40.96L13.53 41.48L14.00 42.00L14.47 42.52L14.93 43.04L15.39 43.56L15.85 44.08L16.30 44.60L16.74 45.12L17.18 45.64L17.60 46.16L18.01 46.68L18.41 47.20L18.79 47.72L19.15 48.24L19.50 48.76L19.83 49.28' stroke='%230c4a2b' stroke-width='6.4'/%3E%3Cpath d='M8.17 34.72L8.50 35.24L8.85 35.76L9.21 36.28L9.59 36.80L9.99 37.32L10.40 37.84L10.82 38.36L11.26 38.88L11.70 39.40L12.15 39.92L12.61 40.44L13.07 40.96L13.53 41.48L14.00 42.00L14.47 42.52L14.93 43.04L15.39 43.56L15.85 44.08L16.30 44.60L16.74 45.12L17.18 45.64L17.60 46.16L18.01 46.68L18.41 47.20L18.79 47.72L19.15 48.24L19.50 48.76L19.83 49.28' stroke='%231f9a5b' stroke-width='4'/%3E%3C/g%3E%3C/svg%3E");
+
+    --icona: 56px;
+    --cavo: 28px;            /* larghezza del doppino */
+    --stacco: 30px;          /* dal centro del cavo all'icona */
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fondo: #2a3034;
+      --testo: #eef1ef;
+      --fioco: #b3bdbd;
+      --can-h: #ffca2e;
+      --can-l: #35b873;
+      --morsetto: #7d898b;
+      --bordo-h: #171b1d;
+      --bordo-l: #171b1d;
+      --doppino: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='56' viewBox='0 0 28 56' preserveAspectRatio='none'%3E%3Cg fill='none'%3E%3Cpath d='M21.80 -2.00L22.00 0.14L21.74 2.29L21.03 4.43L19.92 6.57L18.47 8.71L16.76 10.86L14.90 13.00L12.98 15.14L11.12 17.29L9.42 19.43L7.99 21.57L6.91 23.71L6.23 25.86L6.00 28.00L6.23 30.14L6.91 32.29L7.99 34.43L9.42 36.57L11.12 38.71L12.98 40.86L14.90 43.00L16.76 45.14L18.47 47.29L19.92 49.43L21.03 51.57L21.74 53.71L22.00 55.86L21.80 58.00' stroke='%23171b1d' stroke-width='6.4'/%3E%3Cpath d='M21.80 -2.00L22.00 0.14L21.74 2.29L21.03 4.43L19.92 6.57L18.47 8.71L16.76 10.86L14.90 13.00L12.98 15.14L11.12 17.29L9.42 19.43L7.99 21.57L6.91 23.71L6.23 25.86L6.00 28.00L6.23 30.14L6.91 32.29L7.99 34.43L9.42 36.57L11.12 38.71L12.98 40.86L14.90 43.00L16.76 45.14L18.47 47.29L19.92 49.43L21.03 51.57L21.74 53.71L22.00 55.86L21.80 58.00' stroke='%2335b873' stroke-width='4'/%3E%3Cpath d='M6.20 -2.00L6.00 0.14L6.26 2.29L6.97 4.43L8.08 6.57L9.53 8.71L11.24 10.86L13.10 13.00L15.02 15.14L16.88 17.29L18.58 19.43L20.01 21.57L21.09 23.71L21.77 25.86L22.00 28.00L21.77 30.14L21.09 32.29L20.01 34.43L18.58 36.57L16.88 38.71L15.02 40.86L13.10 43.00L11.24 45.14L9.53 47.29L8.08 49.43L6.97 51.57L6.26 53.71L6.00 55.86L6.20 58.00' stroke='%23171b1d' stroke-width='6.4'/%3E%3Cpath d='M6.20 -2.00L6.00 0.14L6.26 2.29L6.97 4.43L8.08 6.57L9.53 8.71L11.24 10.86L13.10 13.00L15.02 15.14L16.88 17.29L18.58 19.43L20.01 21.57L21.09 23.71L21.77 25.86L22.00 28.00L21.77 30.14L21.09 32.29L20.01 34.43L18.58 36.57L16.88 38.71L15.02 40.86L13.10 43.00L11.24 45.14L9.53 47.29L8.08 49.43L6.97 51.57L6.26 53.71L6.00 55.86L6.20 58.00' stroke='%23ffca2e' stroke-width='4'/%3E%3Cpath d='M8.17 34.72L8.50 35.24L8.85 35.76L9.21 36.28L9.59 36.80L9.99 37.32L10.40 37.84L10.82 38.36L11.26 38.88L11.70 39.40L12.15 39.92L12.61 40.44L13.07 40.96L13.53 41.48L14.00 42.00L14.47 42.52L14.93 43.04L15.39 43.56L15.85 44.08L16.30 44.60L16.74 45.12L17.18 45.64L17.60 46.16L18.01 46.68L18.41 47.20L18.79 47.72L19.15 48.24L19.50 48.76L19.83 49.28' stroke='%23171b1d' stroke-width='6.4'/%3E%3Cpath d='M8.17 34.72L8.50 35.24L8.85 35.76L9.21 36.28L9.59 36.80L9.99 37.32L10.40 37.84L10.82 38.36L11.26 38.88L11.70 39.40L12.15 39.92L12.61 40.44L13.07 40.96L13.53 41.48L14.00 42.00L14.47 42.52L14.93 43.04L15.39 43.56L15.85 44.08L16.30 44.60L16.74 45.12L17.18 45.64L17.60 46.16L18.01 46.68L18.41 47.20L18.79 47.72L19.15 48.24L19.50 48.76L19.83 49.28' stroke='%2335b873' stroke-width='4'/%3E%3C/g%3E%3C/svg%3E");
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--fondo);
+    color: var(--testo);
+    font: 500 1rem/1.35 "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .pagina {
+    max-width: 940px;
+    margin: 0 auto;
+    padding: max(28px, env(safe-area-inset-top)) 20px max(40px, env(safe-area-inset-bottom));
+  }
+  header { margin-bottom: 26px; }
+  h1 {
+    margin: 0;
+    font-size: clamp(2.3rem, 9vw, 3.5rem);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -.015em;
+  }
+  header p { margin: 10px 0 0; max-width: 34ch; text-wrap: balance; font-size: 1.15rem; color: var(--fioco); }
+
+  /* ---- il bus ---- */
+  .bus { position: relative; padding: 46px 0 40px; }
+  .doppino {
+    position: absolute; z-index: 1;
+    left: 0; top: 24px; bottom: 24px;
+    width: var(--cavo);
+    background: var(--doppino) center top / var(--cavo) 56px no-repeat round;
+    pointer-events: none;
+  }
+  .capo { position: absolute; z-index: 2; left: 0; width: 84px; height: 26px; overflow: visible; pointer-events: none; }
+  .capo.sopra { top: 0; }
+  .capo.sotto { bottom: 0; }
+  .capo text { font: 600 14px "Barlow Semi Condensed", "Arial Narrow", sans-serif; fill: var(--fioco); }
+  .filo-h { fill: none; stroke: var(--can-h); stroke-width: 4; }
+  .filo-l { fill: none; stroke: var(--can-l); stroke-width: 4; }
+  .sotto-h { fill: none; stroke: var(--bordo-h); stroke-width: 6.4; }
+  .sotto-l { fill: none; stroke: var(--bordo-l); stroke-width: 6.4; }
+  .resistenza { fill: var(--fondo); stroke: var(--testo); stroke-width: 2; }
+
+  section + section { margin-top: 26px; }
+  h2 {
+    margin: 0 0 4px;
+    padding-left: calc(var(--cavo) / 2 + var(--stacco));
+    font-size: 1.05rem; font-weight: 600; line-height: 1.3;
+    color: var(--fioco);
+  }
+  ul { list-style: none; margin: 0; padding: 0; }
+
+  .app {
+    position: relative;
+    display: flex; align-items: center; gap: 14px;
+    min-height: 74px;
+    padding: 9px 0 9px calc(var(--cavo) / 2 + var(--stacco));
+    color: inherit; text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* la derivazione: un filo giallo e uno verde, dal cavo all'icona */
+  .app::before {
+    content: ""; position: absolute;
+    left: calc(var(--cavo) / 2); top: 50%;
+    width: calc(var(--stacco) + 4px); height: 9px; margin-top: -4.5px;
+    background:
+      linear-gradient(var(--can-h) 0 0) 0 0 / 100% 3px no-repeat,
+      linear-gradient(var(--can-l) 0 0) 0 100% / 100% 3px no-repeat;
+  }
+  /* il morsetto che la stringe sul doppino */
+  .app::after {
+    content: ""; position: absolute; z-index: 2;
+    left: -1px; top: 50%;
+    width: calc(var(--cavo) + 2px); height: 15px; margin-top: -7.5px;
+    border-radius: 3px;
+    background: var(--morsetto);
+  }
+  .app img, .app svg {
+    position: relative; flex: none;
+    width: var(--icona); height: var(--icona);
+    border-radius: 22%;
+    transition: transform .16s ease-out;
+  }
+  .app b { display: block; font-size: 1.3rem; font-weight: 600; line-height: 1.15; }
+  .app span span { display: block; margin-top: 2px; color: var(--fioco); text-wrap: pretty; }
+
+  .app:hover b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+  .app:active img, .app:active svg { transform: scale(.93); }
+  .app:focus-visible { outline: 3px solid var(--testo); outline-offset: -2px; border-radius: 14px; }
+
+  /* passandoci sopra, sulla derivazione viaggiano i bit */
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .app:hover::before, .app:focus-visible::before {
+      -webkit-mask: linear-gradient(90deg, #000 62%, transparent 0) 0 0 / 11px 100%;
+              mask: linear-gradient(90deg, #000 62%, transparent 0) 0 0 / 11px 100%;
+      animation: bit .38s linear infinite;
+    }
+    @keyframes bit { to { -webkit-mask-position: 11px 0; mask-position: 11px 0; } }
+    .lato.sx .app:hover::before, .lato.sx .app:focus-visible::before { animation-direction: var(--verso, normal); }
+  }
+
+  /* ---- schermo largo: il cavo va al centro, i nodi dalle due parti ---- */
+  @media (min-width: 760px) {
+    :root { --icona: 60px; --stacco: 52px; }
+    .pagina { padding-top: 48px; }
+    header { text-align: center; margin-bottom: 30px; }
+    header p { margin-inline: auto; }
+    .bus { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
+    .doppino, .capo { left: calc(50% - var(--cavo) / 2); }
+    .lato { padding-top: 6px; }
+    .lato.dx { padding-left: 0; }
+    .lato.dx h2, .lato.dx .app { padding-left: var(--stacco); }
+    .lato.dx .app::before { left: 0; }
+    .lato.dx .app::after { left: calc(var(--cavo) / -2 - 1px); }
+    .lato.sx { --verso: reverse; text-align: right; }
+    .lato.sx h2 { padding: 0 var(--stacco) 0 0; }
+    .lato.sx .app { flex-direction: row-reverse; padding: 9px var(--stacco) 9px 0; }
+    .lato.sx .app::before { left: auto; right: 0; }
+    .lato.sx .app::after { left: auto; right: calc(var(--cavo) / -2 - 1px); }
+  }
+  @media (max-width: 759.98px) {
+    .lato.dx { margin-top: 26px; }
+  }
+</style>
+</head>
+<body>
+<div class="pagina">
+  <header>
+    <h1>Le app di Luca</h1>
+    <p>Mappe, conti, ricette e appunti, attaccati a un solo cavo.</p>
+  </header>
+
+  <main class="bus">
+    <div class="doppino" aria-hidden="true"></div>
+    <svg class="capo sopra" viewBox="0 0 84 26" aria-hidden="true">
+      <path class="sotto-h" d="M6 26V8H10"/><path class="filo-h" d="M6 26.5V8H10"/>
+      <path class="sotto-l" d="M22 26V8H18"/><path class="filo-l" d="M22 26.5V8H18"/>
+      <rect class="resistenza" x="1" y="3" width="26" height="10"/>
+      <text x="36" y="13">120 Ω</text>
+    </svg>
+    <svg class="capo sotto" viewBox="0 0 84 26" aria-hidden="true">
+      <path class="sotto-h" d="M6 0V18H10"/><path class="filo-h" d="M6 -.5V18H10"/>
+      <path class="sotto-l" d="M22 0V18H18"/><path class="filo-l" d="M22 -.5V18H18"/>
+      <rect class="resistenza" x="1" y="13" width="26" height="10"/>
+      <text x="36" y="23">120 Ω</text>
+    </svg>
+
+    <div class="lato sx">
+      <section aria-labelledby="g-citta">
+        <h2 id="g-citta">Città</h2>
+        <ul>
+          <li><a class="app" href="mappa-torino/">
+            <img src="mappa-torino/icone/icon-192.png" width="60" height="60" alt="" />
+            <span><b>Mappa di Torino</b><span>Vie, civici, metro, tram e indicazioni</span></span>
+          </a></li>
+          <li><a class="app" href="mappa-napoli/">
+            <img src="mappa-napoli/icone/icon-192.png" width="60" height="60" alt="" />
+            <span><b>Mappa di Napoli</b><span>Vie, civici, metro e funicolari</span></span>
+          </a></li>
+          <li><a class="app" href="turinmap/">
+            <img src="data:image/png;base64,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" width="60" height="60" alt="" />
+            <span><b>Quartieri di Torino</b><span>Zone, locali, piste ciclabili e meteo</span></span>
+          </a></li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="g-casa">
+        <h2 id="g-casa">Soldi e casa</h2>
+        <ul>
+          <li><a class="app" href="finanze/">
+            <img src="finanze/icone/icon-192.png" width="60" height="60" alt="" />
+            <span><b>Finanze</b><span>Patrimonio e conti, mese per mese</span></span>
+          </a></li>
+          <li><a class="app" href="bitcoin/walletreader.html">
+            <img src="bitcoin/walletreader-icons/icon-192.png" width="60" height="60" alt="" />
+            <span><b>Wallet Bitcoin</b><span>Saldo e movimenti di un indirizzo</span></span>
+          </a></li>
+          <li><a class="app" href="spesa/">
+            <svg viewBox="0 0 192 192" aria-hidden="true"><rect width="192" height="192" fill="#3f7d20"/><g fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"><path d="M40 84H152L140 148H52Z"/><path d="M64 84 84 44M128 84 108 44" stroke-opacity=".6"/><path d="M82 104V128M110 104V128"/></g></svg>
+            <span><b>Spesa</b><span>Lista, inventario e scadenze</span></span>
+          </a></li>
+          <li><a class="app" href="ricette.html">
+            <svg viewBox="0 0 192 192" aria-hidden="true"><rect width="192" height="192" fill="#c05a2e"/><g fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"><path d="M50 88H142V130A18 18 0 0 1 124 148H68A18 18 0 0 1 50 130Z"/><path d="M30 104H50M142 104H162"/><path d="M76 64V44M96 64V36M116 64V44" stroke-opacity=".6"/></g></svg>
+            <span><b>Ricette</b><span>Semplici, veloci e proteiche</span></span>
+          </a></li>
+        </ul>
+      </section>
+    </div>
+
+    <div class="lato dx">
+      <section aria-labelledby="g-tempo">
+        <h2 id="g-tempo">Tempo libero</h2>
+        <ul>
+          <li><a class="app" href="fantacalcio.html">
+            <img src="fantacalcio-icons/icon-192.png" width="60" height="60" alt="" />
+            <span><b>Asta Fantacalcio</b><span>Crediti, rosa e listone 2026/27</span></span>
+          </a></li>
+          <li><a class="app" href="allenamenti.html">
+            <svg viewBox="0 0 192 192" aria-hidden="true"><rect width="192" height="192" fill="#22795a"/><g fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round"><path d="M72 96H120"/><path d="M62 62V130M130 62V130" stroke-width="18"/><path d="M38 78V114M154 78V114" stroke-opacity=".6"/></g></svg>
+            <span><b>Allenamenti</b><span>Il diario delle sessioni</span></span>
+          </a></li>
+          <li><a class="app" href="libri.html">
+            <svg viewBox="0 0 192 192" aria-hidden="true"><rect width="192" height="192" fill="#5566b5"/><g fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"><path d="M96 66C82 52 60 48 36 50V136C60 134 82 138 96 150C110 138 132 134 156 136V50C132 48 110 52 96 66Z"/><path d="M96 66V150" stroke-opacity=".6"/></g></svg>
+            <span><b>Libri</b><span>Da leggere, in lettura e letti</span></span>
+          </a></li>
+          <li><a class="app" href="modellazione3d.html">
+            <svg viewBox="0 0 192 192" aria-hidden="true"><rect width="192" height="192" fill="#7c4fc4"/><g fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"><path d="M96 36 148 66V126L96 156 44 126V66Z"/><path d="M44 66 96 96 148 66M96 96V156" stroke-opacity=".6"/></g></svg>
+            <span><b>Modellazione 3D</b><span>Idee, lavori in corso e modelli finiti</span></span>
+          </a></li>
+          <li><a class="app" href="instagram.html">
+            <svg viewBox="0 0 192 192" aria-hidden="true"><rect width="192" height="192" fill="#b52a78"/><g fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"><circle cx="80" cy="74" r="24"/><path d="M36 146C36 118 56 110 80 110S124 118 124 146"/><path d="M122 52A24 24 0 0 1 122 96M138 114C150 120 156 130 156 146" stroke-opacity=".6"/></g></svg>
+            <span><b>Follower Instagram</b><span>L'elenco completo, da scaricare</span></span>
+          </a></li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="g-studio">
+        <h2 id="g-studio">Studio e appunti</h2>
+        <ul>
+          <li><a class="app" href="elettrotecnica/">
+            <img src="elettrotecnica/icons/icon-192.png" width="60" height="60" alt="" />
+            <span><b>Elettrotecnica</b><span>Lezioni, simulatori e quiz</span></span>
+          </a></li>
+          <li><a class="app" href="main/mms.html">
+            <svg viewBox="0 0 192 192" aria-hidden="true"><rect width="192" height="192" fill="#3c5663"/><g fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"><path d="M34 50V142" stroke-opacity=".6"/><path d="M34 76H46L54 60 68 92 82 60 90 76H104"/><path d="M34 120H64M104 120H76M64 106V134M76 110V130"/><rect x="106" y="58" width="52" height="76" rx="6" fill="#fff"/></g></svg>
+            <span><b>Massa-molla-smorzatore</b><span>Dal modello al PID in Simulink</span></span>
+          </a></li>
+          <li><a class="app" href="bitcoin.html">
+            <svg viewBox="0 0 192 192" aria-hidden="true"><rect width="192" height="192" fill="#9a5a0c"/><g fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"><path d="M54 36H116L142 62V156H54Z"/><path d="M76 88H120M76 110H120M76 132H100" stroke-opacity=".6"/></g></svg>
+            <span><b>Appunti su Bitcoin</b><span>Note e prezzo del momento</span></span>
+          </a></li>
+        </ul>
+      </section>
+    </div>
+  </main>
+</div>
+</body>
+</html>
