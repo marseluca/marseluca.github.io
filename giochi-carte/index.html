@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Giochi di carte</title>
-<meta name="description" content="Le regole di scala quaranta, machiavelli e burraco, con esempi, punti e varianti." />
+<meta name="description" content="Le regole di scala quaranta, machiavelli, burraco, scopa, briscola e merda, con esempi, punti e varianti." />
 <meta name="theme-color" content="#ffc531" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-title" content="Giochi di carte" />
@@ -19,9 +19,11 @@
   2. copia un <article class="gioco"> e cambia id, data-gioco e testi;
   3. aggiungi il suo colore in fondo a :root (--i-...), chiaro e scuro.
 
-  Le carte degli esempi si scrivono in data-c: valore + seme (c cuori,
-  q quadri, f fiori, p picche), "*" è il jolly. "!" dopo una carta = usata
-  come matta, "^" = arriva dalla mano. "|" separa due giochi.
+  Le carte degli esempi si scrivono in data-c: valore + seme. Semi francesi:
+  c cuori, q quadri, f fiori, p picche. Semi napoletani: d denari, o coppe,
+  s spade, b bastoni, con F fante, C cavallo, R re. "*" è il jolly.
+  "!" dopo una carta = usata come matta, "+" = vince la presa, "^" = arriva
+  dalla mano. "|" separa due gruppi. class="carte sparse" le stacca.
   Dopo ogni modifica aumenta il numero della cache in sw.js.
 -->
 <style>
@@ -45,9 +47,19 @@
     --i-scala: #b81d37;
     --i-machiavelli: #0b664a;
     --i-burraco: #21409a;
+    --i-scopa: #a84400;
+    --i-briscola: #0a6072;
+    --i-merda: #643d20;
     --t-scala: #b81d37;       /* lo stesso colore usato per i testi */
     --t-machiavelli: #0b664a;
     --t-burraco: #21409a;
+    --t-scopa: #a84400;
+    --t-briscola: #0a6072;
+    --t-merda: #643d20;
+    --denari: #c98a00;       /* i semi napoletani */
+    --coppe: #c41f3a;
+    --spade: #2b57bd;
+    --bastoni: #0b7a4f;
   }
   @media (prefers-color-scheme: dark) {
     :root {
@@ -62,9 +74,15 @@
       --i-scala: #a11a31;
       --i-machiavelli: #0a5a42;
       --i-burraco: #2a4bb0;
+      --i-scopa: #8f3a00;
+      --i-briscola: #0a5565;
+      --i-merda: #5a371d;
       --t-scala: #ff8f9f;
       --t-machiavelli: #63d3a8;
       --t-burraco: #9db6ff;
+      --t-scopa: #ffab6b;
+      --t-briscola: #6dd0e2;
+      --t-merda: #dcb08a;
     }
   }
 
@@ -84,8 +102,11 @@
   [data-gioco="scala"] { --inchiostro: var(--i-scala); --tinta: var(--t-scala); }
   [data-gioco="machiavelli"] { --inchiostro: var(--i-machiavelli); --tinta: var(--t-machiavelli); }
   [data-gioco="burraco"] { --inchiostro: var(--i-burraco); --tinta: var(--t-burraco); }
+  [data-gioco="scopa"] { --inchiostro: var(--i-scopa); --tinta: var(--t-scopa); }
+  [data-gioco="briscola"] { --inchiostro: var(--i-briscola); --tinta: var(--t-briscola); }
+  [data-gioco="merda"] { --inchiostro: var(--i-merda); --tinta: var(--t-merda); }
 
-  /* ---------- schermata iniziale: tre carte sul tavolo ---------- */
+  /* ---------- schermata iniziale: un ventaglio per ogni tipo di mazzo ---------- */
   .tavolo {
     min-height: 100vh; min-height: 100dvh;
     background: var(--tavolo); color: var(--su-tavolo);
@@ -95,11 +116,12 @@
   .tavolo > div { max-width: 1000px; margin: 0 auto; }
   .tavolo h1 { margin: 0; font-size: clamp(2.5rem, 11vw, 4.25rem); font-weight: 800; line-height: .98; letter-spacing: -.025em; }
   .tavolo p { margin: 10px 0 0; font-size: 1.15rem; line-height: 1.35; text-wrap: balance; }
-  .mazzi { display: flex; flex-direction: column; margin-top: 28px; }
+  .tavolo h2 { margin: 30px 0 0; font-size: 1.35rem; font-weight: 700; line-height: 1.2; }
+  .mazzi { display: flex; flex-direction: column; margin-top: 16px; }
   .mazzo {
     position: relative;
     display: block;
-    min-height: 184px; padding: 22px 20px 40px 92px;
+    min-height: 148px; padding: 18px 20px 42px 92px;
     border-radius: 18px;
     background: #fff; color: #1a2345;
     box-shadow: 0 0 0 1px rgb(20 34 77 / .16), 0 -5px 16px rgb(20 34 77 / .13);
@@ -108,19 +130,23 @@
     transition: transform .22s cubic-bezier(.2, .8, .3, 1);
     -webkit-tap-highlight-color: transparent;
   }
-  .mazzo + .mazzo { margin-top: -22px; }
+  .mazzo + .mazzo { margin-top: -26px; }
   .mazzo:nth-child(1) { --giro: -1.6deg; }
   .mazzo:nth-child(2) { --giro: 1.1deg; }
   .mazzo:nth-child(3) { --giro: -.7deg; }
+  @media (max-width: 759px) { .mazzo:last-child { padding-bottom: 22px; min-height: 126px; } }
   .mazzo:active { transform: rotate(0) scale(.985); }
   .mazzo:focus-visible { outline: 4px solid var(--su-tavolo); outline-offset: 3px; border-radius: 18px; z-index: 2; }
   .mazzo b { display: block; font-size: 2rem; font-weight: 800; line-height: 1.05; letter-spacing: -.02em; color: var(--segno); }
-  .mazzo > span:not(.angolo) { display: block; margin-top: 8px; font-size: 1.15rem; line-height: 1.35; }
+  .mazzo > span:not(.angolo) { display: block; margin-top: 6px; font-size: 1.08rem; line-height: 1.3; }
   .mazzo[data-gioco="scala"] { --segno: #b81d37; }
   .mazzo[data-gioco="machiavelli"] { --segno: #0b664a; }
   .mazzo[data-gioco="burraco"] { --segno: #21409a; }
+  .mazzo[data-gioco="scopa"] { --segno: #a84400; }
+  .mazzo[data-gioco="briscola"] { --segno: #0a6072; }
+  .mazzo[data-gioco="merda"] { --segno: #643d20; }
   .angolo {
-    position: absolute; left: 16px; top: 18px; width: 58px;
+    position: absolute; left: 16px; top: 15px; width: 58px;
     display: flex; flex-direction: column; align-items: center; gap: 5px;
     font: 800 2.9rem/1 Gabarito, system-ui, sans-serif; letter-spacing: -.05em;
     color: var(--segno);
@@ -132,17 +158,18 @@
     .tavolo { padding-top: 64px; }
     .tavolo > div { text-align: center; }
     .tavolo p { font-size: 1.3rem; }
-    .mazzi { flex-direction: row; justify-content: center; margin-top: 64px; }
+    .tavolo h2 { margin-top: 52px; font-size: 1.6rem; }
+    .mazzi { flex-direction: row; justify-content: center; margin-top: 34px; }
     .mazzo {
-      width: 300px; min-height: 430px; flex: none; padding: 0 30px;
+      width: 270px; min-height: 372px; flex: none; padding: 0 26px;
       display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;
       transform-origin: 50% 130%;
     }
-    .mazzo + .mazzo { margin: 0 0 0 -34px; }
+    .mazzo + .mazzo { margin: 0 0 0 -28px; }
     .mazzo:nth-child(1) { --giro: -6deg; }
     .mazzo:nth-child(2) { --giro: 0deg; }
     .mazzo:nth-child(3) { --giro: 6deg; }
-    .mazzo b { font-size: 2.35rem; }
+    .mazzo b { font-size: 2.05rem; }
     .mazzo > span:not(.angolo) { font-size: 1.1rem; }
     .angolo.sotto { display: flex; left: auto; top: auto; right: 16px; bottom: 18px; transform: rotate(180deg); }
   }
@@ -210,21 +237,31 @@
   .c.rossa { color: var(--rosso); }
   .c i { position: absolute; left: 4px; top: 5px; width: 24px; text-align: center; font-style: normal; }
   .c svg { position: absolute; left: 8px; top: 26px; width: 16px; height: 16px; fill: currentColor; }
-  .c.matta { background: var(--matta); }
+  .c.matta, .c.presa { background: var(--matta); }
   .c.jolly { color: var(--nero); }
   .c.jolly svg { left: 5px; top: 7px; width: 23px; height: 23px; }
   .c.mano { transform: translateY(-10px); }
+  .sparse .c + .c { margin-left: 7px; }
+  .c.nap svg { left: 6px; top: 27px; width: 20px; height: 20px; }
+  .sparse .c.nap i { left: 0; right: 0; width: auto; }
+  .sparse .c.nap svg { left: 11px; top: 29px; width: 24px; height: 24px; }
+  .d svg { color: var(--denari); } .o svg { color: var(--coppe); }
+  .s svg { color: var(--spade); } .b svg { color: var(--bastoni); }
   @media (min-width: 560px) {
     .c { width: 54px; height: 78px; font-size: 1.35rem; }
     .c + .c { margin-left: -14px; }
     .c i { width: 28px; top: 6px; }
     .c svg { left: 9px; top: 31px; width: 19px; height: 19px; }
     .c.jolly svg { width: 27px; height: 27px; }
+    .sparse .c + .c { margin-left: 9px; }
+    .c.nap svg { left: 7px; top: 31px; width: 23px; height: 23px; }
+    .sparse .c.nap svg { left: 12px; top: 34px; width: 30px; height: 30px; }
   }
 
   table { border-collapse: collapse; width: 100%; max-width: 480px; margin: 6px 0 18px; }
   th, td { padding: 9px 0; border-bottom: 1px solid var(--riga); text-align: left; font-weight: 400; vertical-align: top; }
   td { text-align: right; padding-left: 16px; font: 700 1.15rem/1.35 Gabarito, system-ui, sans-serif; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .testo td { white-space: normal; font: inherit; }
   caption { text-align: left; font: 700 1.2rem/1.25 Gabarito, system-ui, sans-serif; padding: 8px 0 4px; }
 
   .voci { margin: 0; max-width: 66ch; }
@@ -242,6 +279,10 @@
   <symbol id="s-q" viewBox="0 0 24 24"><path d="M12 1 20.500 12 12 23 3.500 12Z"/></symbol>
   <symbol id="s-f" viewBox="0 0 24 24"><path d="M12 1.500A5 5 0 0 0 7.900 9.400 5.100 5.100 0 1 0 11 16.600C10.900 19 10 21 8 22.500H16C14 21 13.100 19 13 16.600A5.100 5.100 0 1 0 16.100 9.400 5 5 0 0 0 12 1.500Z"/></symbol>
   <symbol id="s-p" viewBox="0 0 24 24"><path d="M12 1.500C7 6.500 2 9.600 2 14A4.800 4.800 0 0 0 11 16.600C10.900 19 10 21 8 22.500H16C14 21 13.100 19 13 16.600A4.800 4.800 0 0 0 22 14C22 9.600 17 6.500 12 1.500Z"/></symbol>
+  <symbol id="s-d" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11"/><circle cx="12" cy="12" r="7.500" fill="none" stroke="#fff" stroke-width="1.500"/><path fill="#fff" d="M12 7 13.400 10.600 17 12 13.400 13.400 12 17 10.600 13.400 7 12 10.600 10.600Z"/></symbol>
+  <symbol id="s-o" viewBox="0 0 24 24"><path d="M3.500 2H20.500C20.500 9 18 13.300 13.800 14.600V18.400H18V22H6V18.400H10.200V14.600C6 13.300 3.500 9 3.500 2Z"/><path fill="#fff" d="M5.800 5.200H18.200L18 6.900H6Z"/></symbol>
+  <symbol id="s-s" viewBox="0 0 24 24"><g transform="translate(12 12) rotate(45) scale(.87) translate(-12 -12)"><path d="M12-4 15 0V14.500H19.500V18H13.900V21.300A2.600 2.600 0 1 1 10.100 21.300V18H4.500V14.500H9V0Z"/></g></symbol>
+  <symbol id="s-b" viewBox="0 0 24 24"><g transform="translate(12 12) rotate(45) scale(.87) translate(-12 -12)"><path d="M12-4C16.800-4 18.400-.6 17.700 3.500L14.600 25.500C14.300 27.300 9.700 27.300 9.400 25.500L6.300 3.500C5.600-.6 7.200-4 12-4Z"/><g fill="#fff"><ellipse cx="10.300" cy="1.300" rx="1.500" ry="2"/><ellipse cx="13.600" cy="7.500" rx="1.400" ry="1.900"/><ellipse cx="11.200" cy="14" rx="1.200" ry="1.700"/></g></g></symbol>
   <symbol id="s-j" viewBox="0 0 24 24"><path d="M12 1.200 15.300 8.300 23 9.200 17.300 14.500 18.800 22.200 12 18.400 5.200 22.200 6.700 14.500 1 9.200 8.700 8.300Z"/></symbol>
 </svg>
 
@@ -249,25 +290,49 @@
   <div>
     <h1>Giochi di carte</h1>
     <p>Le regole, gli esempi e le risposte ai dubbi che nascono al tavolo.</p>
-    <nav class="mazzi" aria-label="Scegli un gioco">
-      <a class="mazzo" data-gioco="scala" href="#scala-quaranta">
-        <span class="angolo" aria-hidden="true">40<svg><use href="#s-c"/></svg></span>
-        <b>Scala quaranta</b>
-        <span>Servono 40 punti per calare la prima volta.</span>
-        <span class="angolo sotto" aria-hidden="true">40<svg><use href="#s-c"/></svg></span>
-      </a>
-      <a class="mazzo" data-gioco="machiavelli" href="#machiavelli">
-        <span class="angolo" aria-hidden="true">13<svg><use href="#s-f"/></svg></span>
-        <b>Machiavelli</b>
-        <span>13 carte a testa e un tavolo che tutti possono ricomporre.</span>
-        <span class="angolo sotto" aria-hidden="true">13<svg><use href="#s-f"/></svg></span>
-      </a>
-      <a class="mazzo" data-gioco="burraco" href="#burraco">
-        <span class="angolo" aria-hidden="true">7<svg><use href="#s-p"/></svg></span>
-        <b>Burraco</b>
-        <span>Con 7 carte in un solo gioco fai burraco e puoi chiudere.</span>
-        <span class="angolo sotto" aria-hidden="true">7<svg><use href="#s-p"/></svg></span>
-      </a>
+    <nav aria-label="Scegli un gioco">
+      <h2>Con le carte francesi</h2>
+      <div class="mazzi">
+        <a class="mazzo" data-gioco="scala" href="#scala-quaranta">
+          <span class="angolo" aria-hidden="true">40<svg><use href="#s-c"/></svg></span>
+          <b>Scala quaranta</b>
+          <span>Servono 40 punti per calare la prima volta.</span>
+          <span class="angolo sotto" aria-hidden="true">40<svg><use href="#s-c"/></svg></span>
+        </a>
+        <a class="mazzo" data-gioco="machiavelli" href="#machiavelli">
+          <span class="angolo" aria-hidden="true">13<svg><use href="#s-f"/></svg></span>
+          <b>Machiavelli</b>
+          <span>13 carte a testa e un tavolo da ricomporre.</span>
+          <span class="angolo sotto" aria-hidden="true">13<svg><use href="#s-f"/></svg></span>
+        </a>
+        <a class="mazzo" data-gioco="burraco" href="#burraco">
+          <span class="angolo" aria-hidden="true">7<svg><use href="#s-p"/></svg></span>
+          <b>Burraco</b>
+          <span>Con 7 carte in un gioco fai burraco.</span>
+          <span class="angolo sotto" aria-hidden="true">7<svg><use href="#s-p"/></svg></span>
+        </a>
+      </div>
+      <h2>Con le carte napoletane</h2>
+      <div class="mazzi">
+        <a class="mazzo" data-gioco="scopa" href="#scopa">
+          <span class="angolo" aria-hidden="true">7<svg><use href="#s-d"/></svg></span>
+          <b>Scopa</b>
+          <span>Il 7 di denari vale un punto da solo.</span>
+          <span class="angolo sotto" aria-hidden="true">7<svg><use href="#s-d"/></svg></span>
+        </a>
+        <a class="mazzo" data-gioco="briscola" href="#briscola">
+          <span class="angolo" aria-hidden="true">61<svg><use href="#s-s"/></svg></span>
+          <b>Briscola</b>
+          <span>Con 61 punti su 120 hai vinto.</span>
+          <span class="angolo sotto" aria-hidden="true">61<svg><use href="#s-s"/></svg></span>
+        </a>
+        <a class="mazzo" data-gioco="merda" href="#merda">
+          <span class="angolo" aria-hidden="true">4<svg><use href="#s-b"/></svg></span>
+          <b>Merda</b>
+          <span>4 carte uguali e una mano veloce.</span>
+          <span class="angolo sotto" aria-hidden="true">4<svg><use href="#s-b"/></svg></span>
+        </a>
+      </div>
     </nav>
   </div>
 </main>
@@ -651,10 +716,336 @@
   </div>
 </article>
 
+<!-- ==================== SCOPA ==================== -->
+<article class="gioco" id="scopa" data-gioco="scopa" data-nome="Scopa" hidden>
+  <header class="testata"><div>
+    <a class="torna" href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12 15 19"/></svg>Tutti i giochi</a>
+    <h1>Scopa</h1>
+    <p>Con le carte che hai in mano prendi quelle sul tavolo. Se lo svuoti, fai scopa. A fine mano si guarda chi ha raccolto di più e meglio: vince chi arriva a 11 punti.</p>
+    <dl class="fatti">
+      <div><dt>Giocatori</dt><dd>2, 3 o 4</dd></div>
+      <div><dt>Carte a testa</dt><dd>3 alla volta</dd></div>
+      <div><dt>Mazzo napoletano</dt><dd>40 carte</dd></div>
+      <div><dt>Si gioca a</dt><dd>11 punti</dd></div>
+    </dl>
+  </div></header>
+  <nav class="indice" aria-label="Sezioni"></nav>
+  <div class="corpo">
+    <section id="scopa/carte" data-voce="Carte">
+      <h2>Le carte</h2>
+      <p>I semi sono denari, coppe, spade e bastoni. Per le prese, dall'asso al 7 ogni carta vale il suo numero; poi il fante vale 8, il cavallo 9 e il re 10.</p>
+      <figure>
+        <div class="carte sparse" data-c="Ad 7o Fs Cb Rd"></div>
+        <figcaption>Negli esempi F è il fante, C il cavallo, R il re. Qui: asso di denari, 7 di coppe, fante di spade, cavallo di bastoni, re di denari.</figcaption>
+      </figure>
+    </section>
+    <section id="scopa/preparazione" data-voce="Preparazione">
+      <h2>Preparazione</h2>
+      <ul>
+        <li>Il mazziere dà 3 carte a testa e ne mette 4 scoperte sul tavolo.</li>
+        <li>Se tra quelle quattro ci sono tre o quattro re, si rimescola e si ridanno le carte.</li>
+        <li>Comincia chi siede alla destra del mazziere.</li>
+        <li>Finite le 3 carte, se ne danno altre 3 a testa, fino a esaurire il mazzo. Sul tavolo non se ne aggiungono più.</li>
+        <li>In quattro si gioca a coppie, con i compagni uno di fronte all'altro.</li>
+      </ul>
+    </section>
+    <section id="scopa/turno" data-voce="Turno">
+      <h2>Il turno</h2>
+      <p>Giochi <b>una carta</b>. Se può prendere qualcosa, metti nel tuo mucchio sia lei sia le carte prese. Altrimenti resta sul tavolo.</p>
+      <h3>Prendere una carta uguale</h3>
+      <p>La tua carta prende una carta dello stesso valore, di qualsiasi seme.</p>
+      <figure>
+        <div class="carte sparse" data-c="Co 4s 2b | Cd^"></div>
+        <figcaption>La carta rialzata è quella che giochi: il cavallo prende il cavallo.</figcaption>
+      </figure>
+      <h3>Prendere una somma</h3>
+      <p>Se sul tavolo non c'è una carta uguale, puoi prenderne più d'una quando sommate danno il valore della tua.</p>
+      <figure>
+        <div class="carte sparse" data-c="5o 2s Fb | 7d^"></div>
+        <figcaption>Il 7 prende il 5 e il 2. Il fante resta sul tavolo.</figcaption>
+      </figure>
+    </section>
+    <section id="scopa/scopa" data-voce="Fare scopa">
+      <h2>Fare scopa</h2>
+      <p>Fai scopa quando con una presa <b>svuoti il tavolo</b>. Vale 1 punto: metti quella carta scoperta nel mucchio, così a fine mano la conti.</p>
+      <figure>
+        <div class="carte sparse" data-c="6b 4o | Rs^"></div>
+        <figcaption>6 più 4 fa 10: il re prende tutto ed è scopa.</figcaption>
+      </figure>
+      <p>Con l'ultima carta della mano non vale. Le carte che restano sul tavolo alla fine vanno a chi ha fatto l'ultima presa.</p>
+    </section>
+    <section id="scopa/punti" data-voce="Punti">
+      <h2>Punti</h2>
+      <p>Si contano quando il mazzo è finito e tutti hanno giocato le loro carte.</p>
+      <table>
+        <tr><th scope="row"><b>Carte:</b> chi ne ha prese di più</th><td>1</td></tr>
+        <tr><th scope="row"><b>Denari:</b> chi ne ha presi di più</th><td>1</td></tr>
+        <tr><th scope="row"><b>Settebello:</b> chi ha il 7 di denari</th><td>1</td></tr>
+        <tr><th scope="row"><b>Primiera:</b> chi ha la più alta</th><td>1</td></tr>
+        <tr><th scope="row"><b>Scope:</b> per ognuna</th><td>1</td></tr>
+      </table>
+      <p>In caso di parità su carte, denari o primiera, quel punto non va a nessuno. Vince chi arriva a 11; se ci arrivate insieme, vince chi ha di più.</p>
+    </section>
+    <section id="scopa/primiera" data-voce="Primiera">
+      <h2>Primiera</h2>
+      <p>Prendi la tua carta migliore per ogni seme e somma i quattro valori. Solo qui le carte valgono così:</p>
+      <table>
+        <tr><th scope="row">7</th><td>21</td></tr>
+        <tr><th scope="row">6</th><td>18</td></tr>
+        <tr><th scope="row">Asso</th><td>16</td></tr>
+        <tr><th scope="row">5</th><td>15</td></tr>
+        <tr><th scope="row">4</th><td>14</td></tr>
+        <tr><th scope="row">3</th><td>13</td></tr>
+        <tr><th scope="row">2</th><td>12</td></tr>
+        <tr><th scope="row">Fante, cavallo, re</th><td>10</td></tr>
+      </table>
+      <figure>
+        <div class="carte sparse" data-c="7d 7o 6s Ab"></div>
+        <figcaption>21 + 21 + 18 + 16 = 76.</figcaption>
+      </figure>
+      <p>Se ti manca un seme, non puoi vincere la primiera.</p>
+    </section>
+    <section id="scopa/dubbi" data-voce="Dubbi">
+      <h2>Dubbi al tavolo</h2>
+      <dl class="voci">
+        <dt>Sul tavolo ci sono un 7, un 4 e un 3. Con il mio 7 posso prendere il 4 e il 3?</dt>
+        <dd>No. Se c'è una carta uguale, devi prendere quella.</dd>
+        <dt>Ci sono due carte uguali alla mia: le prendo tutte e due?</dt>
+        <dd>No, una sola. Scegli tu quale.</dd>
+        <dt>Posso lasciare sul tavolo una carta che potrebbe prendere?</dt>
+        <dd>No, se la giochi deve prendere. Puoi però giocarne un'altra.</dd>
+        <dt>Ho svuotato il tavolo con l'ultima carta della mano: è scopa?</dt>
+        <dd>No. Prendi le carte, ma non il punto.</dd>
+      </dl>
+    </section>
+    <section id="scopa/varianti" data-voce="Varianti">
+      <h2>Varianti</h2>
+      <p>Cambiano da tavolo a tavolo: decidetele prima della prima mano.</p>
+      <dl class="voci">
+        <dt>Scopone</dt>
+        <dd>Si gioca in quattro, a coppie, con tutte le carte date subito: 9 a testa e 4 sul tavolo. Nello scopone scientifico sono 10 a testa e il tavolo parte vuoto.</dd>
+        <dt>Asso piglia tutto</dt>
+        <dd>L'asso prende tutte le carte sul tavolo, tranne quando c'è già un altro asso. Decidete prima se vale anche come scopa.</dd>
+        <dt>Scopa a quindici</dt>
+        <dd>Si prendono le carte che, sommate alla tua, fanno 15.</dd>
+        <dt>Re bello</dt>
+        <dd>Chi prende il re di denari guadagna un punto in più.</dd>
+        <dt>Napola</dt>
+        <dd>Asso, 2 e 3 di denari presi dalla stessa parte valgono 3 punti, più uno per ogni altro denaro che continua la fila. Il conteggio cambia da zona a zona.</dd>
+        <dt>Partita lunga</dt>
+        <dd>Si gioca a 16 o a 21 punti.</dd>
+      </dl>
+    </section>
+    <p class="fonti">Regole confrontate con <a href="https://www.pagat.com/fishing/scopa.html">pagat.com</a> (<a href="https://www.pagat.com/it/fishing/scopone.html">scopone</a>) e <a href="https://www.sisal.it/giochi-di-carte/info-giochi/scopa">Sisal</a>.</p>
+  </div>
+</article>
+
+<!-- ==================== BRISCOLA ==================== -->
+<article class="gioco" id="briscola" data-gioco="briscola" data-nome="Briscola" hidden>
+  <header class="testata"><div>
+    <a class="torna" href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12 15 19"/></svg>Tutti i giochi</a>
+    <h1>Briscola</h1>
+    <p>Un seme, la briscola, batte tutti gli altri. Usalo per prendere le carte che valgono di più: in gioco ci sono 120 punti e con 61 hai vinto.</p>
+    <dl class="fatti">
+      <div><dt>Giocatori</dt><dd>2, 3 o 4</dd></div>
+      <div><dt>Carte a testa</dt><dd>3</dd></div>
+      <div><dt>Mazzo napoletano</dt><dd>40 carte</dd></div>
+      <div><dt>Per vincere</dt><dd>61 punti su 120</dd></div>
+    </dl>
+  </div></header>
+  <nav class="indice" aria-label="Sezioni"></nav>
+  <div class="corpo">
+    <section id="briscola/preparazione" data-voce="Preparazione">
+      <h2>Preparazione</h2>
+      <ul>
+        <li>Il mazziere dà 3 carte a testa.</li>
+        <li>Poi gira la carta successiva: il suo seme è la <b>briscola</b> per tutta la partita.</li>
+        <li>Quella carta resta scoperta, infilata a metà sotto il mazzo. Sarà l'ultima a essere pescata.</li>
+        <li>Comincia chi siede alla destra del mazziere.</li>
+      </ul>
+    </section>
+    <section id="briscola/valori" data-voce="Valori">
+      <h2>Quanto valgono le carte</h2>
+      <p>Dalla più forte alla più debole. Attenzione al 3: è la seconda carta più forte, mentre il 2 è l'ultima.</p>
+      <table>
+        <tr><th scope="row">Asso</th><td>11</td></tr>
+        <tr><th scope="row">3</th><td>10</td></tr>
+        <tr><th scope="row">Re</th><td>4</td></tr>
+        <tr><th scope="row">Cavallo</th><td>3</td></tr>
+        <tr><th scope="row">Fante</th><td>2</td></tr>
+        <tr><th scope="row">7, 6, 5, 4, 2</th><td>0</td></tr>
+      </table>
+      <p>Asso e 3 si chiamano <b>carichi</b>; le carte da zero punti sono i <b>lisci</b>.</p>
+    </section>
+    <section id="briscola/turno" data-voce="Turno">
+      <h2>Il turno</h2>
+      <ol>
+        <li>Ognuno gioca <b>una carta</b>, a giro. Puoi giocare quella che vuoi: non sei obbligato a seguire il seme.</li>
+        <li>Chi ha la carta vincente prende tutte quelle giocate e le mette nel suo mucchio.</li>
+        <li>Tutti <b>pescano</b> una carta, a partire da chi ha preso. Lui comincia anche il giro dopo.</li>
+      </ol>
+      <p>L'ultimo a pescare prende la briscola scoperta. Poi si giocano le tre carte rimaste in mano senza più pescare.</p>
+    </section>
+    <section id="briscola/prese" data-voce="Chi prende">
+      <h2>Chi prende</h2>
+      <h3>Se c'è almeno una briscola</h3>
+      <p>Prende la briscola più alta, anche contro un asso di un altro seme.</p>
+      <figure>
+        <div class="carte sparse" data-c="Ab 2s+"></div>
+        <figcaption>La briscola è spade: il 2 di spade, in giallo, prende l'asso di bastoni.</figcaption>
+      </figure>
+      <h3>Se non ce n'è nessuna</h3>
+      <p>Conta solo il seme della <b>prima carta</b> giocata: prende la più alta di quel seme. Le altre non possono vincere.</p>
+      <figure>
+        <div class="carte sparse" data-c="4o 7o+ Ad"></div>
+        <figcaption>Si è aperto con coppe e nessuno ha giocato spade: prende il 7 di coppe. L'asso di denari è perso.</figcaption>
+      </figure>
+    </section>
+    <section id="briscola/fine" data-voce="Fine">
+      <h2>Fine della partita</h2>
+      <p>Ognuno somma i punti delle carte che ha preso. Con <b>61 o più</b> si vince, con 60 a 60 è pareggio. Di solito si gioca al meglio delle tre o delle cinque partite.</p>
+    </section>
+    <section id="briscola/tre-quattro" data-voce="In 3 o in 4">
+      <h2>In tre o in quattro</h2>
+      <h3>In tre</h3>
+      <p>Si toglie dal mazzo il 2 di coppe, così le carte sono 39 e si dividono in parti uguali. Ognuno gioca per sé e vince chi fa più punti.</p>
+      <h3>In quattro</h3>
+      <p>Si gioca a coppie, con i compagni uno di fronte all'altro, e i loro punti si sommano. In molti tavoli, pescata l'ultima carta, i compagni si guardano le carte a vicenda prima delle tre prese finali.</p>
+      <h3>I segni</h3>
+      <p>Se siete d'accordo, a coppie si può far capire al compagno quali briscole si hanno, cercando di non farsi vedere dagli avversari. I gesti più usati:</p>
+      <table class="testo">
+        <tr><th scope="row">Asso</th><td>labbra in fuori, come un bacio</td></tr>
+        <tr><th scope="row">3</th><td>bocca storta da un lato</td></tr>
+        <tr><th scope="row">Re</th><td>occhi al cielo</td></tr>
+        <tr><th scope="row">Cavallo</th><td>una spalla alzata</td></tr>
+        <tr><th scope="row">Fante</th><td>punta della lingua</td></tr>
+      </table>
+      <p>In alcune zone cavallo e fante sono invertiti: concordateli prima.</p>
+    </section>
+    <section id="briscola/dubbi" data-voce="Dubbi">
+      <h2>Dubbi al tavolo</h2>
+      <dl class="voci">
+        <dt>Devo rispondere con lo stesso seme?</dt>
+        <dd>No, mai. Puoi giocare qualsiasi carta, anche una briscola.</dd>
+        <dt>Un asso che non è di briscola batte una briscola bassa?</dt>
+        <dd>No. Anche il 2 di briscola batte qualunque carta degli altri semi.</dd>
+        <dt>Due carte di semi diversi, nessuna briscola: chi prende?</dt>
+        <dd>Chi ha giocato per primo, qualunque sia il valore.</dd>
+        <dt>Posso riguardare le carte che ho già preso?</dt>
+        <dd>Di norma no, solo quando siete alle ultime carte.</dd>
+      </dl>
+    </section>
+    <section id="briscola/varianti" data-voce="Varianti">
+      <h2>Varianti</h2>
+      <p>Cambiano da tavolo a tavolo: decidetele prima della prima mano.</p>
+      <dl class="voci">
+        <dt>Scambio con il 7</dt>
+        <dd>Se la briscola scoperta è asso, 3 o una figura, chi ha il 7 di briscola e ha appena preso può scambiarlo con quella carta. Se la carta scoperta è il 7 o una più bassa, serve il 2.</dd>
+        <dt>Niente carichi scoperti</dt>
+        <dd>Se la carta girata è un asso o un 3, si rimette nel mazzo e se ne gira un'altra.</dd>
+        <dt>Briscola chiamata, in cinque</dt>
+        <dd>Si danno 8 carte a testa e si fa un'asta su quanti punti si pensa di fare. Chi vince chiama una carta: il suo seme diventa briscola e chi ce l'ha in mano è il suo compagno, ma gli altri non lo sanno.</dd>
+        <dt>In sei</dt>
+        <dd>Si gioca tre contro tre, togliendo i quattro 2.</dd>
+      </dl>
+    </section>
+    <p class="fonti">Regole confrontate con <a href="https://www.pagat.com/it/aceten/briscola.html">pagat.com</a>, <a href="https://it.wikipedia.org/wiki/Briscola">Wikipedia</a> e <a href="https://www.agimeg.it/giochi-di-carte-italiani/briscola/">Agimeg</a>; i segni con <a href="https://gladiogames.com/briscola/segni/">Gladiogames</a>.</p>
+  </div>
+</article>
+
+<!-- ==================== MERDA ==================== -->
+<article class="gioco" id="merda" data-gioco="merda" data-nome="Merda" hidden>
+  <header class="testata"><div>
+    <a class="torna" href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12 15 19"/></svg>Tutti i giochi</a>
+    <h1>Merda</h1>
+    <p>Passa una carta alla volta al vicino finché qualcuno ne ha quattro uguali, grida "merda!" e batte la mano al centro. L'ultimo che ci mette la sua si prende i chili. Chi ne accumula di più perde.</p>
+    <dl class="fatti">
+      <div><dt>Giocatori</dt><dd>Da 3 a 8</dd></div>
+      <div><dt>Carte a testa</dt><dd>4</dd></div>
+      <div><dt>Mazzo napoletano</dt><dd>40 carte</dd></div>
+      <div><dt>Perde chi arriva a</dt><dd>101 chili</dd></div>
+    </dl>
+  </div></header>
+  <nav class="indice" aria-label="Sezioni"></nav>
+  <div class="corpo">
+    <section id="merda/preparazione" data-voce="Preparazione">
+      <h2>Preparazione</h2>
+      <ul>
+        <li>Scegliete <b>un valore per ogni giocatore</b> e prendete le sue quattro carte. In cinque, per esempio, si usano assi, 2, 3, 4 e 5: venti carte in tutto.</li>
+        <li>Il mazziere le mescola e ne dà 4 a testa, coperte. Non ne deve avanzare nessuna.</li>
+        <li>Le altre carte vanno coperte al centro del tavolo, dove tutti arrivano con la mano. Sono la riserva dei <b>chili di merda</b>, cioè le penalità.</li>
+        <li>Dopo ogni giro fa il mazziere il giocatore successivo.</li>
+      </ul>
+    </section>
+    <section id="merda/scambio" data-voce="Scambio">
+      <h2>Lo scambio</h2>
+      <ol>
+        <li>Ognuno sceglie una carta da dare via.</li>
+        <li>Il mazziere dice <b>"via"</b>: tutti insieme la passano coperta al vicino di destra e prendono quella che arriva da sinistra.</li>
+        <li>Si ripete, un "via" dopo l'altro, finché qualcuno ha quattro carte uguali.</li>
+      </ol>
+      <figure>
+        <div class="carte" data-c="5d 5o 5b 2s^"></div>
+        <figcaption>Hai tre 5: passa il 2 e aspetta il 5 di spade.</figcaption>
+      </figure>
+    </section>
+    <section id="merda/mano" data-voce="La mano">
+      <h2>La mano al centro</h2>
+      <figure><div class="carte" data-c="5d 5o 5s 5b"></div></figure>
+      <ol>
+        <li>Chi ha quattro carte uguali grida <b>"merda!"</b> e mette la mano sulla riserva.</li>
+        <li>Tutti gli altri mettono la loro sopra, più in fretta che possono.</li>
+        <li>L'ultimo perde il giro: pesca una carta dalla riserva e la tiene davanti a sé.</li>
+      </ol>
+      <h3>La finta</h3>
+      <p>Puoi gridare "merda!" anche senza avere quattro carte uguali, purché tu <b>non tocchi il centro</b>. Chi ci casca e mette la mano pesca una carta, e poi si riprende a giocare.</p>
+    </section>
+    <section id="merda/chili" data-voce="Chili e fine">
+      <h2>Chili e fine della partita</h2>
+      <table>
+        <caption>Quanti chili vale la carta pescata</caption>
+        <tr><th scope="row">Dall'asso al 7</th><td>il suo numero</td></tr>
+        <tr><th scope="row">Fante</th><td>8</td></tr>
+        <tr><th scope="row">Cavallo</th><td>9</td></tr>
+        <tr><th scope="row">Re</th><td>10</td></tr>
+      </table>
+      <p>La partita finisce quando qualcuno arriva a <b>101 chili</b> o quando la riserva è vuota. Perde chi ne ha di più.</p>
+    </section>
+    <section id="merda/dubbi" data-voce="Dubbi">
+      <h2>Dubbi al tavolo</h2>
+      <dl class="voci">
+        <dt>Avevo anch'io quattro carte uguali, ma ho messo la mano per ultimo: pesco?</dt>
+        <dd>Sì. Conta solo chi arriva ultimo al centro.</dd>
+        <dt>Posso mettere la mano al centro senza avere quattro carte uguali?</dt>
+        <dd>Solo dopo che l'ha messa chi le ha davvero. Se la metti a vuoto, peschi.</dd>
+        <dt>Siamo in tanti e la riserva è piccola: come si fa?</dt>
+        <dd>Usate un secondo mazzo intero per i chili.</dd>
+      </dl>
+    </section>
+    <section id="merda/varianti" data-voce="Varianti">
+      <h2>Varianti</h2>
+      <p>È un gioco senza regole ufficiali: decidete queste cose prima di cominciare.</p>
+      <dl class="voci">
+        <dt>Con le lettere</dt>
+        <dd>Niente chili: chi perde un giro prende una lettera della parola, dalla M in poi. Chi la completa è eliminato.</dd>
+        <dt>Con i tappi</dt>
+        <dd>Al centro si mettono dei tappi, uno in meno dei giocatori. Al grido ognuno ne afferra uno e chi resta senza perde. In molte zone il gioco si chiama "tappo" o "asino".</dd>
+        <dt>A eliminazione</dt>
+        <dd>Chi arriva a 101 chili esce e gli altri continuano.</dd>
+        <dt>Anche le scale</dt>
+        <dd>Oltre a quattro carte uguali valgono quattro carte in fila.</dd>
+        <dt>Limite e valori diversi</dt>
+        <dd>Si può giocare a 151 chili, oppure contare 11 per l'asso o 10 per tutte le figure.</dd>
+      </dl>
+    </section>
+    <p class="fonti">Regole confrontate con <a href="https://www.cavallore.it/index.php/giochi/per-tutta-la-famiglia/39-merda">Cavallore</a>, <a href="https://it.wikipedia.org/wiki/Tappo_(gioco)">Wikipedia</a> e <a href="https://giochistars.it/news/giochi-carte-tradizionali/hai-mai-sentito-parlare-del-gioco-merda-il-gioco-di-carte-irriverente/">Giochi Stars</a>.</p>
+  </div>
+</article>
+
 <script>
   /* ---- disegna le carte degli esempi ---- */
-  const SEMI = { c: "cuori", q: "quadri", f: "fiori", p: "picche" };
-  const NOMI = { A: "asso", J: "fante", Q: "donna", K: "re" };
+  const SEMI = { c: "cuori", q: "quadri", f: "fiori", p: "picche", d: "denari", o: "coppe", s: "spade", b: "bastoni" };
+  const NOMI = { A: "asso", J: "fante", Q: "donna", K: "re", F: "fante", C: "cavallo", R: "re" };
   document.querySelectorAll(".carte").forEach(el => {
     const letto = [];
     el.innerHTML = el.dataset.c.split("|").map(g => {
@@ -662,9 +1053,9 @@
       const html = g.trim().split(/\s+/).map(t => {
         const mano = t.includes("^") ? " mano" : "";
         if (t[0] === "*") { nomi.push("jolly"); return `<span class="c jolly matta${mano}"><svg><use href="#s-j"/></svg></span>`; }
-        const [, v, s, m] = t.match(/^(\d+|[AJQK])([cqfp])(!?)/);
-        nomi.push(`${NOMI[v] || v} di ${SEMI[s]}${m ? " come matta" : ""}${mano ? " dalla mano" : ""}`);
-        return `<span class="c${"cq".includes(s) ? " rossa" : ""}${m ? " matta" : ""}${mano}"><i>${v}</i><svg><use href="#s-${s}"/></svg></span>`;
+        const [, v, s, m] = t.match(/^(\d+|[AJQKFCR])([cqfpdosb])([!+]?)/);
+        nomi.push(`${NOMI[v] || v} di ${SEMI[s]}${{ "!": " come matta", "+": ", che vince" }[m] || ""}${mano ? " dalla mano" : ""}`);
+        return `<span class="c${"cq".includes(s) ? " rossa" : ""}${"dosb".includes(s) ? " nap " + s : ""}${{ "!": " matta", "+": " presa" }[m] || ""}${mano}"><i>${v}</i><svg><use href="#s-${s}"/></svg></span>`;
       }).join("");
       letto.push(nomi.join(", "));
       return `<span class="gruppo">${html}</span>`;
@@ -697,7 +1088,7 @@
     tema.content = gioco ? colore(gioco, "--inchiostro") : colore(document.documentElement, "--tavolo");
     const sezione = voce.includes("/") && document.getElementById(voce);
     if (sezione) sezione.scrollIntoView();
-    else if (cambiato) scrollTo(0, 0);
+    else if (cambiato) scrollTo(0, gioco ? 0 : history.state?.altezza || 0);
     segna();
   }
 
@@ -723,7 +1114,12 @@
   document.addEventListener("click", e => {
     const a = e.target.closest("a");
     if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
-    if (a.matches(".mazzo")) { e.preventDefault(); history.pushState({ daInizio: true }, "", a.hash); mostra(); }
+    if (a.matches(".mazzo")) { 
+      e.preventDefault();
+      history.replaceState({ altezza: scrollY }, "");   // per ritrovare il punto tornando indietro
+      history.pushState({ daInizio: true }, "", a.hash);
+      mostra();
+    }
     else if (a.matches(".indice a")) { e.preventDefault(); history.replaceState(history.state, "", a.hash); mostra(); }
     else if (a.matches(".torna")) {
       e.preventDefault();

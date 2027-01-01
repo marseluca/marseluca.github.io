@@ -1,5 +1,5 @@
 /* Service worker di Giochi di carte: le regole si leggono anche senza rete. */
-const CACHE = "giochi-carte-v1";
+const CACHE = "giochi-carte-v2";
 const ASSETS = [
   "./index.html",
   "./giochi-carte.webmanifest",
