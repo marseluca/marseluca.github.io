@@ -14,10 +14,11 @@ self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
 
+// le cache sono comuni a tutto marseluca.github.io: qui si toccano solo le proprie
 self.addEventListener("activate", e => {
   e.waitUntil(
     caches.keys()
-      .then(chiavi => Promise.all(chiavi.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(chiavi => Promise.all(chiavi.filter(k => k.startsWith("finanze-") && k !== CACHE).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
