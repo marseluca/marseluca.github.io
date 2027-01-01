@@ -1868,8 +1868,9 @@ function renderGrafico() {
   const aperto = contoDelTab();
   const btc = !!(aperto && aperto.btc);
   $("scheda-prezzo").hidden = !btc;
-  $("scheda-grafico").hidden = btc;
-  if (btc) return;
+  /* Anche il wallet ha il suo andamento: il prezzo racconta il mercato, questo
+     racconta quanto vale quello che c'è dentro, mese per mese. */
+  $("scheda-grafico").hidden = false;
 
   const mesi = mesiDelGrafico(tab);
   const quante = mesi.length;
@@ -1877,6 +1878,15 @@ function renderGrafico() {
 
   // sempre "cosa · dove": il genitivo dava "Variazione sul mese prima del patrimonio"
   $("titolo-grafico").textContent = VISTE[vistaGrafico].titolo + " · " + nomeScheda(tab);
+
+  /* Il wallet vale i suoi satoshi al cambio di quel mese: finché lo storico dei
+     prezzi non è arrivato ogni mese varrebbe zero, e una riga piatta sullo zero
+     non è un'attesa, è un dato falso. */
+  if (btc && !datiPrezzi.lungo) {
+    $("vista-grafico").hidden = true;
+    graficoPatrimonio.messaggio('<div class="rotella"></div>Carico lo storico dei prezzi…');
+    return;
+  }
 
   if (quante < 2 || !contiDi(tab).length) {
     graficoPatrimonio.messaggio(stato.conti.length

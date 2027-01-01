@@ -1,5 +1,5 @@
 /* Service worker di Finanze personali: tiene in cache il guscio dell'app. */
-const CACHE = "finanze-v10";
+const CACHE = "finanze-v11";
 const ASSETS = [
   "./index.html",
   "./finanze.webmanifest",
