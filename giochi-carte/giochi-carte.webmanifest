@@ -1,7 +1,7 @@
 {
   "name": "Giochi di carte",
   "short_name": "Giochi di carte",
-  "description": "Le regole di scala quaranta, machiavelli, burraco, scopa, briscola e merda, con esempi, punti e varianti.",
+  "description": "Le regole di scala quaranta, machiavelli, burraco, scopa, briscola, tressette e merda, con esempi, punti e varianti.",
   "lang": "it",
   "start_url": "./",
   "scope": "./",

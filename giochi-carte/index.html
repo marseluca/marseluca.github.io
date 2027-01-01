@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Giochi di carte</title>
-<meta name="description" content="Le regole di scala quaranta, machiavelli, burraco, scopa, briscola e merda, con esempi, punti e varianti." />
+<meta name="description" content="Le regole di scala quaranta, machiavelli, burraco, scopa, briscola, tressette e merda, con esempi, punti e varianti." />
 <meta name="theme-color" content="#ffc531" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-title" content="Giochi di carte" />
@@ -15,7 +15,8 @@
 <link rel="preload" href="font/figtree.woff2" as="font" type="font/woff2" crossorigin />
 <!--
   Per aggiungere un gioco:
-  1. copia una <a class="mazzo"> nella schermata iniziale;
+  1. copia una <a class="mazzo"> nella schermata iniziale e aggiorna --n,
+     il numero di carte di quel gruppo;
   2. copia un <article class="gioco"> e cambia id, data-gioco e testi;
   3. aggiungi il suo colore in fondo a :root (--i-...), chiaro e scuro.
 
@@ -49,12 +50,14 @@
     --i-burraco: #21409a;
     --i-scopa: #a84400;
     --i-briscola: #0a6072;
+    --i-tressette: #6b2a86;
     --i-merda: #643d20;
     --t-scala: #b81d37;       /* lo stesso colore usato per i testi */
     --t-machiavelli: #0b664a;
     --t-burraco: #21409a;
     --t-scopa: #a84400;
     --t-briscola: #0a6072;
+    --t-tressette: #6b2a86;
     --t-merda: #643d20;
     --denari: #c98a00;       /* i semi napoletani */
     --coppe: #c41f3a;
@@ -76,12 +79,14 @@
       --i-burraco: #2a4bb0;
       --i-scopa: #8f3a00;
       --i-briscola: #0a5565;
+      --i-tressette: #5b2473;
       --i-merda: #5a371d;
       --t-scala: #ff8f9f;
       --t-machiavelli: #63d3a8;
       --t-burraco: #9db6ff;
       --t-scopa: #ffab6b;
       --t-briscola: #6dd0e2;
+      --t-tressette: #dba6f2;
       --t-merda: #dcb08a;
     }
   }
@@ -104,6 +109,7 @@
   [data-gioco="burraco"] { --inchiostro: var(--i-burraco); --tinta: var(--t-burraco); }
   [data-gioco="scopa"] { --inchiostro: var(--i-scopa); --tinta: var(--t-scopa); }
   [data-gioco="briscola"] { --inchiostro: var(--i-briscola); --tinta: var(--t-briscola); }
+  [data-gioco="tressette"] { --inchiostro: var(--i-tressette); --tinta: var(--t-tressette); }
   [data-gioco="merda"] { --inchiostro: var(--i-merda); --tinta: var(--t-merda); }
 
   /* ---------- schermata iniziale: un ventaglio per ogni tipo di mazzo ---------- */
@@ -131,10 +137,16 @@
     -webkit-tap-highlight-color: transparent;
   }
   .mazzo + .mazzo { margin-top: -26px; }
-  .mazzo:nth-child(1) { --giro: -1.6deg; }
-  .mazzo:nth-child(2) { --giro: 1.1deg; }
-  .mazzo:nth-child(3) { --giro: -.7deg; }
-  @media (max-width: 759px) { .mazzo:last-child { padding-bottom: 22px; min-height: 126px; } }
+  .mazzo:nth-child(1) { --i: 0; }
+  .mazzo:nth-child(2) { --i: 1; }
+  .mazzo:nth-child(3) { --i: 2; }
+  .mazzo:nth-child(4) { --i: 3; }
+  @media (max-width: 759px) {
+    .mazzo:nth-child(odd) { --giro: -1.5deg; }
+    .mazzo:nth-child(even) { --giro: 1.1deg; }
+    .mazzo:nth-child(3) { --giro: -.7deg; }
+    .mazzo:last-child { padding-bottom: 22px; min-height: 126px; }
+  }
   .mazzo:active { transform: rotate(0) scale(.985); }
   .mazzo:focus-visible { outline: 4px solid var(--su-tavolo); outline-offset: 3px; border-radius: 18px; z-index: 2; }
   .mazzo b { display: block; font-size: 2rem; font-weight: 800; line-height: 1.05; letter-spacing: -.02em; color: var(--segno); }
@@ -144,6 +156,7 @@
   .mazzo[data-gioco="burraco"] { --segno: #21409a; }
   .mazzo[data-gioco="scopa"] { --segno: #a84400; }
   .mazzo[data-gioco="briscola"] { --segno: #0a6072; }
+  .mazzo[data-gioco="tressette"] { --segno: #6b2a86; }
   .mazzo[data-gioco="merda"] { --segno: #643d20; }
   .angolo {
     position: absolute; left: 16px; top: 15px; width: 58px;
@@ -161,14 +174,13 @@
     .tavolo h2 { margin-top: 52px; font-size: 1.6rem; }
     .mazzi { flex-direction: row; justify-content: center; margin-top: 34px; }
     .mazzo {
-      width: 270px; min-height: 372px; flex: none; padding: 0 26px;
+      --giro: calc((var(--i) - (var(--n) - 1) / 2) * 18deg / var(--n));
+      width: min(270px, calc((100vw - 140px + 28px * (var(--n) - 1)) / var(--n)));
+      min-height: 372px; flex: none; padding: 0 20px;
       display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;
       transform-origin: 50% 130%;
     }
     .mazzo + .mazzo { margin: 0 0 0 -28px; }
-    .mazzo:nth-child(1) { --giro: -6deg; }
-    .mazzo:nth-child(2) { --giro: 0deg; }
-    .mazzo:nth-child(3) { --giro: 6deg; }
     .mazzo b { font-size: 2.05rem; }
     .mazzo > span:not(.angolo) { font-size: 1.1rem; }
     .angolo.sotto { display: flex; left: auto; top: auto; right: 16px; bottom: 18px; transform: rotate(180deg); }
@@ -292,7 +304,7 @@
     <p>Le regole, gli esempi e le risposte ai dubbi che nascono al tavolo.</p>
     <nav aria-label="Scegli un gioco">
       <h2>Con le carte francesi</h2>
-      <div class="mazzi">
+      <div class="mazzi" style="--n: 3">
         <a class="mazzo" data-gioco="scala" href="#scala-quaranta">
           <span class="angolo" aria-hidden="true">40<svg><use href="#s-c"/></svg></span>
           <b>Scala quaranta</b>
@@ -313,7 +325,7 @@
         </a>
       </div>
       <h2>Con le carte napoletane</h2>
-      <div class="mazzi">
+      <div class="mazzi" style="--n: 4">
         <a class="mazzo" data-gioco="scopa" href="#scopa">
           <span class="angolo" aria-hidden="true">7<svg><use href="#s-d"/></svg></span>
           <b>Scopa</b>
@@ -325,6 +337,12 @@
           <b>Briscola</b>
           <span>Con 61 punti su 120 hai vinto.</span>
           <span class="angolo sotto" aria-hidden="true">61<svg><use href="#s-s"/></svg></span>
+        </a>
+        <a class="mazzo" data-gioco="tressette" href="#tressette">
+          <span class="angolo" aria-hidden="true">3<svg><use href="#s-o"/></svg></span>
+          <b>Tressette</b>
+          <span>Il 3 batte tutti. C'è anche a perdere.</span>
+          <span class="angolo sotto" aria-hidden="true">3<svg><use href="#s-o"/></svg></span>
         </a>
         <a class="mazzo" data-gioco="merda" href="#merda">
           <span class="angolo" aria-hidden="true">4<svg><use href="#s-b"/></svg></span>
@@ -950,6 +968,159 @@
       </dl>
     </section>
     <p class="fonti">Regole confrontate con <a href="https://www.pagat.com/it/aceten/briscola.html">pagat.com</a>, <a href="https://it.wikipedia.org/wiki/Briscola">Wikipedia</a> e <a href="https://www.agimeg.it/giochi-di-carte-italiani/briscola/">Agimeg</a>; i segni con <a href="https://gladiogames.com/briscola/segni/">Gladiogames</a>.</p>
+  </div>
+</article>
+
+<!-- ==================== TRESSETTE ==================== -->
+<article class="gioco" id="tressette" data-gioco="tressette" data-nome="Tressette" hidden>
+  <header class="testata"><div>
+    <a class="torna" href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12 15 19"/></svg>Tutti i giochi</a>
+    <h1>Tressette</h1>
+    <p>Si risponde sempre al seme e non c'è briscola. Il 3 è la carta più forte, ma quella che vale di più è l'asso. Ogni mano dà 11 punti e vince la coppia che arriva per prima a 21. Nella versione a perdere, invece, vince chi ne fa meno.</p>
+    <dl class="fatti">
+      <div><dt>Giocatori</dt><dd>4, a coppie</dd></div>
+      <div><dt>Carte a testa</dt><dd>10</dd></div>
+      <div><dt>Mazzo napoletano</dt><dd>40 carte</dd></div>
+      <div><dt>Si gioca a</dt><dd>21 punti</dd></div>
+    </dl>
+  </div></header>
+  <nav class="indice" aria-label="Sezioni"></nav>
+  <div class="corpo">
+    <section id="tressette/preparazione" data-voce="Preparazione">
+      <h2>Preparazione</h2>
+      <ul>
+        <li>I compagni siedono uno di fronte all'altro.</li>
+        <li>Il mazziere dà 10 carte a testa, cinque alla volta. Il mazzo finisce subito.</li>
+        <li>Comincia chi siede alla destra del mazziere e si gira in senso antiorario.</li>
+      </ul>
+    </section>
+    <section id="tressette/valori" data-voce="Valori">
+      <h2>Forza e valore delle carte</h2>
+      <p>Dalla più forte alla più debole. La colonna a destra dice quanti punti vale ognuna quando la prendi.</p>
+      <table>
+        <tr><th scope="row">3</th><td>⅓</td></tr>
+        <tr><th scope="row">2</th><td>⅓</td></tr>
+        <tr><th scope="row">Asso</th><td>1</td></tr>
+        <tr><th scope="row">Re, cavallo, fante</th><td>⅓ ciascuno</td></tr>
+        <tr><th scope="row">7, 6, 5, 4</th><td>0</td></tr>
+      </table>
+    </section>
+    <section id="tressette/turno" data-voce="Turno">
+      <h2>Il turno</h2>
+      <ol>
+        <li>Chi comincia gioca una carta qualsiasi.</li>
+        <li>Gli altri devono <b>rispondere con lo stesso seme</b>. Solo chi non ne ha può giocare quello che vuole.</li>
+        <li>Prende la carta più forte del seme di apertura. Chi ha preso comincia il giro dopo.</li>
+      </ol>
+      <figure>
+        <div class="carte sparse" data-c="5s Rs 3s+ Ad"></div>
+        <figcaption>Si apre a spade: il 3, in giallo, batte il re e prende tutto. L'asso di denari l'ha giocato chi non aveva spade, quindi non può vincere.</figcaption>
+      </figure>
+    </section>
+    <section id="tressette/punti" data-voce="Punti">
+      <h2>Punti</h2>
+      <p>Ogni coppia somma le carte che ha preso. Tre terzi fanno un punto; i terzi che avanzano si perdono. Chi fa l'<b>ultima presa</b> aggiunge 1 punto. In tutto ogni mano vale 11.</p>
+      <figure>
+        <div class="carte sparse" data-c="Ad 3s 2b Ro Fs"></div>
+        <figcaption>Un asso e quattro terzi: 2 punti, e un terzo si perde.</figcaption>
+      </figure>
+      <p>Si gioca una mano dopo l'altra finché una coppia arriva a 21.</p>
+    </section>
+    <section id="tressette/accuse" data-voce="Accuse">
+      <h2>Accuse</h2>
+      <p>Sono combinazioni che hai in mano all'inizio e che danno punti extra. Si dichiarano a voce <b>durante la prima presa</b>; se ne hai più d'una, si sommano.</p>
+      <table>
+        <tr><th scope="row"><b>Buongioco:</b> tre 3, tre 2 o tre assi</th><td>3</td></tr>
+        <tr><th scope="row">Quattro 3, quattro 2 o quattro assi</th><td>4</td></tr>
+        <tr><th scope="row"><b>Napoletana:</b> asso, 2 e 3 dello stesso seme</th><td>3</td></tr>
+      </table>
+      <p>Per il buongioco devi dire quale seme ti manca, per la napoletana di che seme è.</p>
+      <figure>
+        <div class="carte sparse" data-c="3d 2d Ad"></div>
+        <figcaption>Napoletana a denari.</figcaption>
+      </figure>
+    </section>
+    <section id="tressette/segnali" data-voce="Segnali">
+      <h2>Segnali al compagno</h2>
+      <p>Non si può parlare delle carte. Chi apre può dare solo questi segnali, e solo sul seme che sta giocando:</p>
+      <dl class="voci">
+        <dt>Busso</dt>
+        <dd>Batti le nocche sul tavolo. Chiedi al compagno di giocare la sua carta più forte e, se prende, di tornare sullo stesso seme.</dd>
+        <dt>Striscio, o liscio</dt>
+        <dd>Fai strisciare la carta sul tavolo: hai altre carte basse di quel seme.</dd>
+        <dt>Volo</dt>
+        <dd>Lasci cadere la carta dall'alto: era l'ultima di quel seme.</dd>
+      </dl>
+    </section>
+    <section id="tressette/a-perdere" data-voce="A perdere">
+      <h2>Tressette a perdere</h2>
+      <p>Si chiama anche rovescino, traversone o ciapanò. Carte, prese e obbligo di rispondere al seme restano uguali, ma <b>vince chi fa meno punti</b>.</p>
+      <h3>Che cosa cambia</h3>
+      <ul>
+        <li>Ognuno gioca per sé, anche in quattro.</li>
+        <li>Non ci sono accuse.</li>
+        <li>Quando non hai il seme di apertura, puoi liberarti delle carte pericolose: assi, 3 e 2.</li>
+      </ul>
+      <table class="testo">
+        <caption>Carte a testa</caption>
+        <tr><th scope="row">In 2</th><td>10, poi si pesca</td></tr>
+        <tr><th scope="row">In 3</th><td>13, togliendo un 4</td></tr>
+        <tr><th scope="row">In 4</th><td>10</td></tr>
+        <tr><th scope="row">In 5</th><td>8</td></tr>
+        <tr><th scope="row">In 6</th><td>6, togliendo i quattro 4</td></tr>
+        <tr><th scope="row">In 8</th><td>5</td></tr>
+      </table>
+      <h3>Come si contano i punti</h3>
+      <p>Ognuno segna i punti interi delle sue carte; i terzi che avanzano si perdono. Fa eccezione chi ha fatto l'<b>ultima presa</b>: segna 11 meno la somma di tutti gli altri.</p>
+      <p>Esempio in quattro: gli altri hanno fatto 2, 5 e 1, cioè 8 in tutto. Chi ha preso per ultimo segna 3, anche se le sue carte valgono meno.</p>
+      <h3>Cappotto</h3>
+      <p>Se uno solo fa tutti gli 11 punti, lui segna 0 e <b>ciascuno degli altri segna 11</b>. Con una mano piena di carte forti conviene provarci.</p>
+      <h3>Fine della partita</h3>
+      <p>I punti si sommano di mano in mano. Chi arriva a 31 esce e vince l'ultimo che resta. C'è chi gioca a 21 o a 41.</p>
+      <h3>Con l'asso di bastoni da 11</h3>
+      <p>Si usa in alcune zone, per esempio in Campania. L'asso di bastoni vale 11 punti e non 1, quindi ogni mano ne vale 21. Chi li fa tutti dà cappotto: ne segna 21 a ciascuno degli altri, oppure ne toglie 21 a sé.</p>
+    </section>
+    <section id="tressette/in-due" data-voce="In due">
+      <h2>In due</h2>
+      <ul>
+        <li>Si danno 10 carte a testa e le altre 20 restano coperte nel mazzo. Comincia chi non ha dato le carte.</li>
+        <li>Dopo ogni presa si pesca una carta a testa, prima chi ha preso. Chi pesca la <b>mostra all'avversario</b>.</li>
+        <li>Puoi fare un'accusa anche più avanti, appena la carta pescata la completa.</li>
+        <li>I segnali non servono, perché non c'è un compagno.</li>
+      </ul>
+    </section>
+    <section id="tressette/dubbi" data-voce="Dubbi">
+      <h2>Dubbi al tavolo</h2>
+      <dl class="voci">
+        <dt>L'asso batte il 3?</dt>
+        <dd>No. Il 3 e il 2 sono più forti dell'asso, anche se valgono meno punti.</dd>
+        <dt>Se posso prendere, sono obbligato a farlo?</dt>
+        <dd>No. Devi solo rispondere al seme: la carta la scegli tu.</dd>
+        <dt>Ho il seme di apertura, ma a perdere non voglio prendere: posso giocare altro?</dt>
+        <dd>No, l'obbligo di rispondere vale anche lì.</dd>
+        <dt>Mi sono accorto tardi di avere un buongioco: posso dichiararlo?</dt>
+        <dd>In quattro no, passata la prima presa è perso.</dd>
+      </dl>
+    </section>
+    <section id="tressette/varianti" data-voce="Varianti">
+      <h2>Altre varianti</h2>
+      <p>Cambiano da tavolo a tavolo: decidetele prima della prima mano.</p>
+      <dl class="voci">
+        <dt>Partita lunga</dt>
+        <dd>Si gioca a 31 o a 41 punti.</dd>
+        <dt>Apre il 4 di denari</dt>
+        <dd>Nella prima mano comincia chi ha il 4 di denari.</dd>
+        <dt>Cappotto a coppie</dt>
+        <dd>La coppia che fa tutte e dieci le prese ha un premio: in alcune zone la mano vale 17 punti, in altre conta come due partite vinte.</dd>
+        <dt>Chiamarsi fuori</dt>
+        <dd>Chi è sicuro di essere arrivato a 21 può fermare il gioco a metà mano. Se il conto è giusto vince, altrimenti perde.</dd>
+        <dt>Senza segnali</dt>
+        <dd>Niente busso, striscio e volo. In alcuni tavoli è vietato solo lo striscio.</dd>
+        <dt>Terziglio, in tre</dt>
+        <dd>Si danno 12 carte a testa e 4 restano coperte al centro. Con un'asta si decide chi gioca da solo contro gli altri due: per vincere deve fare almeno 6 punti su 11.</dd>
+      </dl>
+    </section>
+    <p class="fonti">Regole confrontate con <a href="https://www.pagat.com/tressette/tressette.html">pagat.com</a>, <a href="https://it.wikipedia.org/wiki/Tressette">Wikipedia</a> e Agimeg (<a href="https://www.agimeg.it/giochi-di-carte-italiani/tressette/">tressette</a> e <a href="https://www.agimeg.it/tressette-a-perdere/">a perdere</a>).</p>
   </div>
 </article>
 
