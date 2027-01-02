@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Elettrotecnica</title>
-<meta name="description" content="Lezioni di elettrotecnica dalle basi al livello intermedio, con esempi, simulatori e quiz." />
+<meta name="description" content="Lezioni di elettrotecnica dalle basi al livello intermedio, con esempi e simulatori." />
 <link rel="manifest" href="elettrotecnica.webmanifest" />
 <meta name="theme-color" content="#2457d6" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -68,9 +68,6 @@ button { font-family: inherit; }
   text-decoration: none; font-size: 1.1rem; flex-shrink: 0;
 }
 body.in-lesson .top .back { display: flex; }
-.top .mini-prog { margin-left: auto; font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
-.bar { height: 3px; background: var(--surface2); }
-.bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width 0.4s ease; }
 
 .wrap { max-width: var(--maxw); margin: 0 auto; padding: 1.25rem 16px 2rem; }
 
@@ -93,12 +90,8 @@ body.in-lesson .top .back { display: flex; }
 .hero { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 1.3rem; margin-bottom: 1.6rem; }
 .hero .k { font-family: var(--display); font-size: 0.75rem; letter-spacing: 0.09em; text-transform: uppercase; color: var(--accent); margin: 0 0 0.35rem; }
 .hero h1 { font-family: var(--display); font-size: clamp(1.6rem, 6vw, 2.1rem); line-height: 1.12; letter-spacing: -0.02em; margin: 0 0 0.5rem; }
-.hero p { margin: 0 0 1rem; color: var(--muted); }
-.hero .prog-row { display: flex; align-items: center; gap: 0.9rem; flex-wrap: wrap; }
-.hero .prog { flex: 1 1 160px; }
-.hero .prog .t { display: flex; justify-content: space-between; font-size: 0.82rem; color: var(--muted); margin-bottom: 0.3rem; }
-.track { height: 8px; border-radius: 99px; background: var(--surface2); overflow: hidden; }
-.track i { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width 0.4s ease; }
+.hero p { margin: 0; color: var(--muted); }
+
 
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
@@ -110,7 +103,6 @@ body.in-lesson .top .back { display: flex; }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 @media (prefers-color-scheme: dark) { .btn.primary { color: #0e1217; } }
 .btn.primary:hover { filter: brightness(1.05); }
-.btn.done { background: var(--ok-l); border-color: transparent; color: var(--ok); }
 
 .level { margin: 0 0 1.8rem; }
 .level-h { display: flex; align-items: baseline; gap: 0.6rem; margin: 0 0 0.75rem; }
@@ -133,12 +125,10 @@ body.in-lesson .top .back { display: flex; }
   font-family: var(--display); font-weight: 700; font-size: 0.95rem;
   background: var(--surface2); color: var(--muted);
 }
-.lcard.is-done .num { background: var(--ok-l); color: var(--ok); }
 .lcard .txt { min-width: 0; flex: 1; }
 .lcard .txt b { display: block; font-weight: 600; line-height: 1.3; }
 .lcard .txt span { display: block; font-size: 0.85rem; color: var(--muted); line-height: 1.4; margin-top: 0.1rem; }
 .lcard .meta { font-size: 0.75rem; color: var(--muted); text-align: right; flex-shrink: 0; }
-.lcard .meta .sc { display: block; font-weight: 600; color: var(--ok); }
 
 /* ---------- lezione ---------- */
 .l-head { margin: 0.5rem 0 1.4rem; }
@@ -235,35 +225,13 @@ body.in-lesson .top .back { display: flex; }
 .lbl { fill: var(--ink); font-size: 13px; font-family: var(--display); font-weight: 600; }
 .lbl-m { fill: var(--muted); font-size: 11px; font-family: var(--body); }
 
-/* ---------- quiz ---------- */
-.quiz { margin-top: 2.2rem; }
-.quiz > h2 { margin-top: 0; }
-.q { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 1rem; margin-bottom: 0.8rem; }
-.q .qt { font-weight: 600; margin: 0 0 0.7rem; }
-.q .qt span { color: var(--muted); font-weight: 500; margin-right: 0.3rem; }
-.opts { display: grid; gap: 0.45rem; }
-.opt {
-  text-align: left; font-size: 0.95rem; line-height: 1.4; color: var(--ink);
-  background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
-  padding: 0.6rem 0.8rem; cursor: pointer; min-height: 44px;
-}
-.opt:hover:not(:disabled) { border-color: var(--accent); }
-.opt:disabled { cursor: default; }
-.opt.right { background: var(--ok-l); border-color: var(--ok); color: var(--ink); }
-.opt.wrong { background: var(--bad-l); border-color: var(--bad); }
-.why { font-size: 0.9rem; margin: 0.7rem 0 0; padding-left: 0.75rem; border-left: 3px solid var(--ok); color: var(--muted); }
-.why.no { border-color: var(--bad); }
-.why b { color: var(--ink); }
-.qres { text-align: center; padding: 1rem; border-radius: var(--r); background: var(--accent-l); margin-bottom: 1rem; }
-.qres b { font-family: var(--display); font-size: 1.4rem; display: block; }
-
-.l-foot { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.6rem; align-items: center; }
-.l-foot .sp { flex: 1; }
-.pn { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin-top: 1rem; }
+.pn { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin-top: 2.2rem; }
 .pn a { display: block; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 0.75rem 0.9rem; text-decoration: none; color: inherit; min-width: 0; }
 .pn a span { display: block; font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
 .pn a b { display: block; font-size: 0.92rem; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; }
-.pn a.nx { text-align: right; grid-column: 2; }
+.pn a.nx { text-align: right; grid-column: 2; background: var(--accent); border-color: var(--accent); color: #fff; }
+.pn a.nx span { color: inherit; opacity: 0.85; }
+@media (prefers-color-scheme: dark) { .pn a.nx { color: #0e1217; } }
 
 /* ---------- formulario e glossario ---------- */
 .page-h h1 { font-family: var(--display); font-size: clamp(1.6rem, 6vw, 2.1rem); letter-spacing: -0.02em; margin: 0.5rem 0 0.3rem; line-height: 1.15; }
@@ -320,9 +288,7 @@ body.in-lesson .top .back { display: flex; }
       <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#2457d6"/><path d="M18.5 4 8 18h7l-1.5 10L24 14h-7z" fill="#ffd34d"/></svg>
       <b>Elettrotecnica</b>
     </a>
-    <span class="mini-prog" id="mini-prog"></span>
   </div>
-  <div class="bar"><i id="bar"></i></div>
 </header>
 
 <main class="wrap" id="app"></main>
@@ -501,12 +467,7 @@ const LESSONS = [
 <ul>
 <li><b>[[dc|Corrente continua (DC)]]</b>: scorre sempre nello stesso verso. È quella di pile, batterie e caricabatterie USB.</li>
 <li><b>[[ac|Corrente alternata (AC)]]</b>: inverte il verso molte volte al secondo. È quella delle prese di casa. La studieremo nel livello intermedio.</li>
-</ul>`,
-  quiz: [
-    { q: "A cosa corrisponde 1 ampere?", o: ["1 volt per ogni ohm", "1 coulomb che passa ogni secondo", "1 joule al secondo", "1 elettrone al secondo"], a: 1, w: "La corrente è carica diviso tempo: 1 A = 1 C/s." },
-    { q: "Quale di questi materiali è un isolante?", o: ["Rame", "Alluminio", "Gomma", "Acqua salata"], a: 2, w: "Nella gomma gli elettroni restano legati agli atomi, quindi non si crea corrente." },
-    { q: "In un filo passano 12 C in 4 s. Quanto vale la corrente?", o: ["48 A", "3 A", "0,33 A", "16 A"], a: 1, w: "I = Q/t = 12/4 = 3 A." }
-  ] },
+</ul>` },
 
 /* ---------------------------------------------------- 2 */
 { id: "tensione", level: "base", min: 8,
@@ -545,12 +506,7 @@ const LESSONS = [
 <li>Il <b>[[voltmetro]]</b> (tensione) va collegato <b>in parallelo</b>: i due puntali ai due capi del componente.</li>
 <li>L'<b>[[amperometro]]</b> (corrente) va collegato <b>in serie</b>: bisogna aprire il circuito e far passare la corrente dentro lo strumento.</li>
 </ul>
-<div class="box warn"><b>Attenzione</b><p>Mai collegare il multimetro in modalità amperometro direttamente ai capi di una presa o di una batteria: ha una resistenza bassissima e provocherebbe un [[cortocircuito]].</p></div>`,
-  quiz: [
-    { q: "Come si collega un voltmetro?", o: ["In serie al componente", "In parallelo al componente", "Solo al polo negativo", "Indifferentemente"], a: 1, w: "La tensione è tra due punti: il voltmetro si collega ai due capi del componente, cioè in parallelo." },
-    { q: "Cosa significa che una batteria ha 12 V?", o: ["Che eroga 12 A", "Che contiene 12 coulomb", "Che fornisce 12 joule per ogni coulomb che la attraversa", "Che dura 12 ore"], a: 2, w: "1 V = 1 J/C: la tensione è l'energia data a ogni unità di carica." },
-    { q: "Due punti collegati da un filo ideale hanno tra loro una tensione di…", o: ["0 V", "La tensione del generatore", "Dipende dalla corrente", "Infinita"], a: 0, w: "Un filo ideale non ha resistenza, quindi non c'è caduta di tensione: i due punti sono allo stesso potenziale." }
-  ] },
+<div class="box warn"><b>Attenzione</b><p>Mai collegare il multimetro in modalità amperometro direttamente ai capi di una presa o di una batteria: ha una resistenza bassissima e provocherebbe un [[cortocircuito]].</p></div>` },
 
 /* ---------------------------------------------------- 3 */
 { id: "ohm", level: "base", min: 10,
@@ -592,12 +548,7 @@ const LESSONS = [
 <tr><td>milli</td><td>m</td><td>0,001</td><td>20 mA</td></tr>
 <tr><td>micro</td><td>µ</td><td>0,000 001</td><td>100 µF</td></tr>
 </table></div>
-<p>La legge di Ohm vale per i componenti detti [[ohmico|ohmici]], come i resistori. Diodi, LED e transistor non la seguono: la corrente non cresce in modo proporzionale alla tensione.</p>`,
-  quiz: [
-    { q: "Una resistenza da 3 Ω è collegata a 9 V. Quanta corrente passa?", o: ["27 A", "3 A", "0,33 A", "6 A"], a: 1, w: "I = V/R = 9/3 = 3 A." },
-    { q: "Se raddoppi la lunghezza di un filo (stesso materiale e sezione), la sua resistenza…", o: ["Si dimezza", "Resta uguale", "Raddoppia", "Quadruplica"], a: 2, w: "R = ρ·L/S: R è proporzionale alla lunghezza L." },
-    { q: "In un resistore passano 20 mA con 10 V ai capi. Quanto vale R?", o: ["200 Ω", "500 Ω", "2 Ω", "0,2 Ω"], a: 1, w: "R = V/I = 10 / 0,020 = 500 Ω. Ricorda di convertire i milliampere in ampere." }
-  ] },
+<p>La legge di Ohm vale per i componenti detti [[ohmico|ohmici]], come i resistori. Diodi, LED e transistor non la seguono: la corrente non cresce in modo proporzionale alla tensione.</p>` },
 
 /* ---------------------------------------------------- 4 */
 { id: "potenza", level: "base", min: 9,
@@ -625,12 +576,7 @@ const LESSONS = [
 <div data-w="bolletta"></div>
 
 <h2>Potenza impegnata</h2>
-<p>I contratti domestici italiani hanno di solito una potenza disponibile di 3 kW (spesso con una tolleranza oltre questo valore). Se accendi insieme forno (2 kW), lavatrice (2 kW) e phon (2 kW) superi il limite e il contatore stacca: non è un guasto, è la potenza totale troppo alta.</p>`,
-  quiz: [
-    { q: "Un bollitore assorbe 10 A a 230 V. Qual è la sua potenza?", o: ["23 W", "230 W", "2300 W", "24 W"], a: 2, w: "P = V·I = 230 × 10 = 2300 W." },
-    { q: "Quanti joule ci sono in 1 kWh?", o: ["1000 J", "3600 J", "3 600 000 J", "60 000 J"], a: 2, w: "1 kWh = 1000 W × 3600 s = 3 600 000 J." },
-    { q: "Se la corrente in una resistenza raddoppia, la potenza dissipata…", o: ["Raddoppia", "Quadruplica", "Si dimezza", "Resta uguale"], a: 1, w: "P = R·I²: con la corrente doppia il fattore è 2² = 4." }
-  ] },
+<p>I contratti domestici italiani hanno di solito una potenza disponibile di 3 kW (spesso con una tolleranza oltre questo valore). Se accendi insieme forno (2 kW), lavatrice (2 kW) e phon (2 kW) superi il limite e il contatore stacca: non è un guasto, è la potenza totale troppo alta.</p>` },
 
 /* ---------------------------------------------------- 5 */
 { id: "serie-parallelo", level: "base", min: 10,
@@ -680,12 +626,7 @@ const LESSONS = [
 <div class="box ex"><b>Esempio</b><p>Una resistenza da 100 Ω è in serie a un parallelo di due resistenze da 200 Ω.</p><ol><li>Parallelo: 200 ∥ 200 = 100 Ω.</li><li>Serie: 100 + 100 = <b>200 Ω</b>.</li></ol></div>
 
 <h2>Perché in casa si usa il parallelo</h2>
-<p>Tutte le prese e le lampade di casa sono collegate in parallelo. Così ogni apparecchio riceve la stessa tensione di 230 V e funziona indipendentemente dagli altri: se spegni il televisore, il frigorifero continua ad andare. Con le vecchie lucine di Natale in serie, invece, bastava una lampadina bruciata per spegnere tutta la fila.</p>`,
-  quiz: [
-    { q: "Tre resistenze da 30 Ω in parallelo equivalgono a…", o: ["90 Ω", "30 Ω", "10 Ω", "3 Ω"], a: 2, w: "n resistenze uguali in parallelo danno R/n = 30/3 = 10 Ω." },
-    { q: "In un collegamento in serie, cosa è uguale per tutti i componenti?", o: ["La tensione", "La corrente", "La potenza", "Nulla"], a: 1, w: "In serie c'è un solo percorso, quindi la stessa corrente attraversa tutto." },
-    { q: "Aggiungendo una resistenza in parallelo, la resistenza totale…", o: ["Aumenta", "Diminuisce", "Resta uguale", "Diventa zero"], a: 1, w: "Ogni ramo in più è un percorso in più per la corrente: la resistenza equivalente scende." }
-  ] },
+<p>Tutte le prese e le lampade di casa sono collegate in parallelo. Così ogni apparecchio riceve la stessa tensione di 230 V e funziona indipendentemente dagli altri: se spegni il televisore, il frigorifero continua ad andare. Con le vecchie lucine di Natale in serie, invece, bastava una lampadina bruciata per spegnere tutta la fila.</p>` },
 
 /* ---------------------------------------------------- 6 */
 { id: "kirchhoff", level: "base", min: 10,
@@ -736,12 +677,7 @@ const LESSONS = [
 <li>Scrivi la legge delle maglie per le maglie indipendenti (quelle che non si possono ottenere combinando le altre).</li>
 <li>Risolvi il sistema di equazioni.</li>
 </ol>
-<p>Le due leggi valgono sempre, per qualsiasi componente: sono la base di tutti i metodi che vedremo nel livello intermedio.</p>`,
-  quiz: [
-    { q: "In un nodo entrano 4 A e 1 A, ed esce una corrente da 2 A. Quanto vale l'altra corrente uscente?", o: ["7 A", "3 A", "5 A", "1 A"], a: 1, w: "Entranti = uscenti: 4 + 1 = 2 + x, quindi x = 3 A." },
-    { q: "La legge delle maglie deriva dalla conservazione…", o: ["della carica", "dell'energia", "della massa", "della corrente"], a: 1, w: "Tornando al punto di partenza si torna allo stesso potenziale: l'energia guadagnata dai generatori è uguale a quella spesa nei carichi." },
-    { q: "Un generatore da 9 V alimenta due resistenze in serie. Su una cadono 6 V. Quanto cade sull'altra?", o: ["15 V", "6 V", "3 V", "9 V"], a: 2, w: "9 − 6 − x = 0, quindi x = 3 V." }
-  ] },
+<p>Le due leggi valgono sempre, per qualsiasi componente: sono la base di tutti i metodi che vedremo nel livello intermedio.</p>` },
 
 /* ---------------------------------------------------- 7 */
 { id: "sicurezza", level: "base", min: 8,
@@ -782,12 +718,7 @@ const LESSONS = [
 <li>Lavora con mani asciutte e su un pavimento asciutto.</li>
 <li>Per gli interventi sull'impianto fisso affidati a un elettricista abilitato.</li>
 </ol></div>
-<p>Basse tensioni come i 5 V dell'USB o i 12 V di una batteria non sono pericolose per la folgorazione, ma una batteria d'auto in cortocircuito può erogare centinaia di ampere: scalda gli attrezzi metallici fino a fonderli e provoca ustioni.</p>`,
-  quiz: [
-    { q: "Qual è la soglia di intervento tipica di un differenziale domestico?", o: ["30 A", "30 mA", "300 mA", "3 A"], a: 1, w: "I differenziali «salvavita» per uso domestico intervengono con una dispersione di 30 mA, sotto la soglia di fibrillazione." },
-    { q: "Il magnetotermico protegge principalmente…", o: ["le persone dalla folgorazione", "i cavi da sovraccarichi e cortocircuiti", "dai fulmini", "il contatore"], a: 1, w: "Interviene su correnti di diversi ampere: protegge l'impianto, non le persone." },
-    { q: "Di che colore è il conduttore di terra?", o: ["Blu", "Marrone", "Giallo-verde", "Nero"], a: 2, w: "Il giallo-verde è riservato alla terra di protezione." }
-  ] },
+<p>Basse tensioni come i 5 V dell'USB o i 12 V di una batteria non sono pericolose per la folgorazione, ma una batteria d'auto in cortocircuito può erogare centinaia di ampere: scalda gli attrezzi metallici fino a fonderli e provoca ustioni.</p>` },
 
 /* ---------------------------------------------------- 8 */
 { id: "partitori", level: "inter", min: 10,
@@ -818,12 +749,7 @@ const LESSONS = [
 <h2>Massimo trasferimento di potenza</h2>
 <p>Quale resistenza di carico ottiene da un generatore la potenza più alta? La risposta è: quella uguale alla resistenza interna.</p>
 <div class="f">P<sub>max</sub> quando R<sub>L</sub> = r</div>
-<p>In quella condizione, però, metà della potenza si spreca dentro il generatore (rendimento del 50%). Per questo si sfrutta nelle telecomunicazioni e nell'audio, dove conta trasferire il segnale, mentre nelle reti di potenza si cerca il contrario: carichi molto più grandi della resistenza interna, per sprecare poco.</p>`,
-  quiz: [
-    { q: "Partitore con Vin = 10 V, R1 = R2 = 5 kΩ. Quanto vale Vout?", o: ["10 V", "2 V", "5 V", "2,5 V"], a: 2, w: "Con resistenze uguali la tensione si divide a metà: 10 · 5/10 = 5 V." },
-    { q: "Collegando un carico all'uscita di un partitore, la tensione di uscita…", o: ["aumenta", "diminuisce", "resta uguale", "si inverte"], a: 1, w: "Il carico si mette in parallelo a R2 e abbassa la resistenza «in basso»." },
-    { q: "Per il massimo trasferimento di potenza, il carico deve essere…", o: ["molto più grande della resistenza interna", "uguale alla resistenza interna", "zero", "la metà della resistenza interna"], a: 1, w: "La potenza sul carico è massima con RL = r, al prezzo di un rendimento del 50%." }
-  ] },
+<p>In quella condizione, però, metà della potenza si spreca dentro il generatore (rendimento del 50%). Per questo si sfrutta nelle telecomunicazioni e nell'audio, dove conta trasferire il segnale, mentre nelle reti di potenza si cerca il contrario: carichi molto più grandi della resistenza interna, per sprecare poco.</p>` },
 
 /* ---------------------------------------------------- 9 */
 { id: "thevenin", level: "inter", min: 12,
@@ -862,12 +788,7 @@ const LESSONS = [
 <h2>Il principio di sovrapposizione</h2>
 <p>Quando un circuito lineare ha più generatori, si può studiare l'effetto di <b>uno alla volta</b>, spegnendo gli altri, e poi sommare i risultati. È il [[sovrapposizione|principio di sovrapposizione]].</p>
 <div class="box ex"><b>Esempio</b><p>Su una resistenza, il generatore A da solo produce 3 V e il generatore B da solo ne produce −1 V. Con entrambi accesi la tensione è 3 + (−1) = <b>2 V</b>.</p></div>
-<div class="box tip"><b>Attenzione</b><p>La sovrapposizione vale per tensioni e correnti, <b>non per le potenze</b>, perché la potenza dipende dal quadrato della corrente. Prima si somma la corrente totale, poi si calcola la potenza.</p></div>`,
-  quiz: [
-    { q: "Per calcolare Rth, un generatore di tensione ideale va sostituito con…", o: ["un circuito aperto", "un cortocircuito", "una resistenza da 1 Ω", "un generatore di corrente"], a: 1, w: "Spegnere un generatore di tensione significa imporre 0 V: equivale a un filo." },
-    { q: "Un equivalente di Thévenin ha Vth = 10 V e Rth = 5 Ω. Quanto vale In di Norton?", o: ["50 A", "2 A", "0,5 A", "15 A"], a: 1, w: "In = Vth/Rth = 10/5 = 2 A." },
-    { q: "Il principio di sovrapposizione si può usare per sommare direttamente…", o: ["le potenze", "le correnti e le tensioni", "le resistenze", "le energie"], a: 1, w: "Vale per le grandezze lineari: tensioni e correnti. Le potenze no, perché dipendono dal quadrato." }
-  ] },
+<div class="box tip"><b>Attenzione</b><p>La sovrapposizione vale per tensioni e correnti, <b>non per le potenze</b>, perché la potenza dipende dal quadrato della corrente. Prima si somma la corrente totale, poi si calcola la potenza.</p></div>` },
 
 /* ---------------------------------------------------- 10 */
 { id: "condensatori", level: "inter", min: 12,
@@ -906,12 +827,7 @@ const LESSONS = [
 <li>La tensione su un condensatore non può cambiare istantaneamente: serve tempo per spostare la carica.</li>
 <li>In corrente alternata, invece, si carica e scarica in continuazione e lascia «passare» la corrente, tanto più facilmente quanto più alta è la frequenza. Lo vedremo con la reattanza.</li>
 </ul>
-<p>Usi tipici: livellare la tensione negli alimentatori, filtrare i disturbi, temporizzare, rifasare i motori.</p>`,
-  quiz: [
-    { q: "R = 10 kΩ e C = 100 µF. Quanto vale τ?", o: ["0,1 s", "1 s", "10 s", "1000 s"], a: 1, w: "τ = R·C = 10 000 × 0,000 1 = 1 s." },
-    { q: "Dopo un tempo pari a τ, quanto è carico il condensatore?", o: ["50%", "63%", "99%", "100%"], a: 1, w: "1 − e^(−1) ≈ 0,63: il 63% della tensione finale." },
-    { q: "In DC, a regime, un condensatore si comporta come…", o: ["un cortocircuito", "un circuito aperto", "una resistenza da 1 Ω", "un generatore"], a: 1, w: "Una volta carico non passa più corrente: è come un'interruzione." }
-  ] },
+<p>Usi tipici: livellare la tensione negli alimentatori, filtrare i disturbi, temporizzare, rifasare i motori.</p>` },
 
 /* ---------------------------------------------------- 11 */
 { id: "induttori", level: "inter", min: 11,
@@ -945,12 +861,7 @@ const LESSONS = [
 <tr><td>Non può cambiare di colpo</td><td>la tensione</td><td>la corrente</td></tr>
 <tr><td>In DC a regime è</td><td>un circuito aperto</td><td>un cortocircuito</td></tr>
 <tr><td>Costante di tempo</td><td>τ = R·C</td><td>τ = L/R</td></tr>
-</table></div>`,
-  quiz: [
-    { q: "Secondo la legge di Faraday, una tensione viene indotta quando…", o: ["c'è un magnete vicino", "il flusso magnetico varia", "la corrente è costante", "il circuito è aperto"], a: 1, w: "Conta la variazione del flusso nel tempo, non la sua presenza." },
-    { q: "In DC, a regime, un induttore ideale si comporta come…", o: ["un circuito aperto", "un cortocircuito", "un condensatore", "un generatore"], a: 1, w: "Con corrente costante Δi/Δt = 0, quindi la tensione ai capi è zero: è come un filo." },
-    { q: "Un circuito RL ha L = 2 H e R = 100 Ω. Quanto vale τ?", o: ["200 s", "0,02 s", "50 s", "2 s"], a: 1, w: "τ = L/R = 2/100 = 0,02 s = 20 ms." }
-  ] },
+</table></div>` },
 
 /* ---------------------------------------------------- 12 */
 { id: "alternata", level: "inter", min: 11,
@@ -982,12 +893,7 @@ const LESSONS = [
 
 <h2>Lo sfasamento</h2>
 <p>Due sinusoidi con la stessa frequenza possono essere spostate l'una rispetto all'altra: si dice che sono sfasate. Lo sfasamento si misura in gradi: 360° corrispondono a un intero periodo, quindi a 50 Hz uno sfasamento di 90° equivale a un ritardo di 5 ms.</p>
-<p>Lo sfasamento tra tensione e corrente è fondamentale: in una resistenza sono in fase, ma con induttori e condensatori no. Lo vediamo nella prossima lezione.</p>`,
-  quiz: [
-    { q: "Qual è il periodo di una sinusoide a 50 Hz?", o: ["50 ms", "20 ms", "2 ms", "0,5 s"], a: 1, w: "T = 1/f = 1/50 = 0,02 s = 20 ms." },
-    { q: "Una tensione ha valore efficace 230 V. Il valore di picco è circa…", o: ["163 V", "230 V", "325 V", "460 V"], a: 2, w: "Vmax = Veff · √2 ≈ 230 · 1,414 ≈ 325 V." },
-    { q: "La pulsazione ω a 50 Hz vale circa…", o: ["50 rad/s", "157 rad/s", "314 rad/s", "628 rad/s"], a: 2, w: "ω = 2π·f = 6,28 · 50 ≈ 314 rad/s." }
-  ] },
+<p>Lo sfasamento tra tensione e corrente è fondamentale: in una resistenza sono in fase, ma con induttori e condensatori no. Lo vediamo nella prossima lezione.</p>` },
 
 /* ---------------------------------------------------- 13 */
 { id: "impedenza", level: "inter", min: 13,
@@ -1026,12 +932,7 @@ const LESSONS = [
 <h2>La risonanza</h2>
 <p>A una certa frequenza X<sub>L</sub> e X<sub>C</sub> sono uguali e si annullano: il circuito si comporta come una pura resistenza e, in serie, la corrente è massima. È la [[risonanza]]:</p>
 <div class="f">f<sub>0</sub> = 1 / (2π √(L C))</div>
-<p>Su questo principio si basano i circuiti di sintonia delle radio, che «scelgono» una stazione regolando L o C.</p>`,
-  quiz: [
-    { q: "Se la frequenza raddoppia, la reattanza di un induttore…", o: ["raddoppia", "si dimezza", "resta uguale", "quadruplica"], a: 0, w: "XL = ωL = 2πfL: è proporzionale alla frequenza." },
-    { q: "Un carico ha R = 6 Ω e X = 8 Ω. Quanto vale |Z|?", o: ["14 Ω", "2 Ω", "10 Ω", "48 Ω"], a: 2, w: "|Z| = √(36 + 64) = √100 = 10 Ω." },
-    { q: "In un condensatore la corrente rispetto alla tensione è…", o: ["in fase", "in ritardo di 90°", "in anticipo di 90°", "in opposizione (180°)"], a: 2, w: "Nel condensatore la corrente anticipa la tensione di 90°; nell'induttore la segue con 90° di ritardo." }
-  ] },
+<p>Su questo principio si basano i circuiti di sintonia delle radio, che «scelgono» una stazione regolando L o C.</p>` },
 
 /* ---------------------------------------------------- 14 */
 { id: "potenza-ac", level: "inter", min: 12,
@@ -1061,12 +962,7 @@ const LESSONS = [
 <div class="f">Q<sub>C</sub> = P · (tan φ<sub>1</sub> − tan φ<sub>2</sub>)<small>φ<sub>1</sub> = angolo prima del rifasamento · φ<sub>2</sub> = angolo desiderato</small></div>
 <div class="box ex"><b>Esempio</b><p>Un motore da 10 kW ha cos φ = 0,7 e lo vogliamo portare a 0,95.</p><ol><li>cos φ<sub>1</sub> = 0,7 → φ<sub>1</sub> ≈ 45,6° → tan φ<sub>1</sub> ≈ 1,020.</li><li>cos φ<sub>2</sub> = 0,95 → φ<sub>2</sub> ≈ 18,2° → tan φ<sub>2</sub> ≈ 0,329.</li><li>Q<sub>C</sub> = 10 · (1,020 − 0,329) ≈ <b>6,9 kvar</b> di condensatori.</li></ol><p>La potenza apparente scende da 14,3 a 10,5 kVA: circa il 26% di corrente in meno nei cavi, a parità di lavoro svolto dal motore.</p></div>
 
-<div data-w="rifasa"></div>`,
-  quiz: [
-    { q: "In quale unità si misura la potenza reattiva?", o: ["W", "VA", "var", "J"], a: 2, w: "W per l'attiva, var (voltampere reattivi) per la reattiva, VA per l'apparente." },
-    { q: "Un carico ha P = 3 kW e Q = 4 kvar. Quanto vale S?", o: ["7 kVA", "5 kVA", "1 kVA", "12 kVA"], a: 1, w: "S = √(P² + Q²) = √(9 + 16) = 5 kVA." },
-    { q: "Per rifasare un impianto con molti motori si aggiungono…", o: ["induttori in serie", "resistenze in parallelo", "condensatori in parallelo", "fusibili"], a: 2, w: "I condensatori forniscono la potenza reattiva che chiedono i motori e alzano il cos φ." }
-  ] },
+<div data-w="rifasa"></div>` },
 
 /* ---------------------------------------------------- 15 */
 { id: "trifase", level: "inter", min: 11,
@@ -1107,12 +1003,7 @@ const LESSONS = [
 <h2>La potenza trifase</h2>
 <p>Per un carico equilibrato, con tensione concatenata V<sub>L</sub> e corrente di linea I<sub>L</sub>, vale in entrambi i collegamenti:</p>
 <div class="f">P = √3 · V<sub>L</sub> · I<sub>L</sub> · cos φ</div>
-<div class="box ex"><b>Esempio</b><p>Un motore trifase a 400 V assorbe 10 A per fase con cos φ = 0,85. P = 1,732 · 400 · 10 · 0,85 ≈ <b>5,9 kW</b>.</p></div>`,
-  quiz: [
-    { q: "Di quanti gradi sono sfasate tra loro le tensioni di un sistema trifase?", o: ["90°", "120°", "180°", "60°"], a: 1, w: "Tre fasi equamente distribuite su 360°: 360/3 = 120°." },
-    { q: "Con tensione di fase 230 V, la tensione concatenata è circa…", o: ["460 V", "690 V", "400 V", "325 V"], a: 2, w: "Vconc = √3 · 230 ≈ 400 V." },
-    { q: "In un collegamento a triangolo, ogni carico riceve…", o: ["la tensione di fase", "la tensione concatenata", "zero volt", "metà della tensione concatenata"], a: 1, w: "A triangolo ogni carico è collegato tra due fasi, quindi alla tensione concatenata." }
-  ] },
+<div class="box ex"><b>Esempio</b><p>Un motore trifase a 400 V assorbe 10 A per fase con cos φ = 0,85. P = 1,732 · 400 · 10 · 0,85 ≈ <b>5,9 kW</b>.</p></div>` },
 
 /* ---------------------------------------------------- 16 */
 { id: "trasformatore", level: "inter", min: 10,
@@ -1162,12 +1053,7 @@ const LESSONS = [
 <li><b>Perdite nel rame</b>: effetto Joule negli avvolgimenti, crescono con il carico.</li>
 <li><b>Perdite nel ferro</b>: dovute alle [[parassite|correnti parassite]] e alla continua magnetizzazione del nucleo. Per ridurle il nucleo è fatto di lamierini sottili isolati tra loro.</li>
 </ul>
-<p>Nonostante questo i trasformatori sono macchine molto efficienti: quelli grandi hanno un [[rendimento]] superiore al 98%.</p>`,
-  quiz: [
-    { q: "Un trasformatore ha N1 = 1000 e N2 = 100. Con 230 V al primario, quanto vale V2?", o: ["2300 V", "23 V", "2,3 V", "230 V"], a: 1, w: "V2 = V1 · N2/N1 = 230 · 100/1000 = 23 V." },
-    { q: "Cosa succede se alimenti un trasformatore con una tensione continua?", o: ["Funziona normalmente", "Sul secondario non si induce tensione", "Raddoppia la tensione", "Inverte la polarità"], a: 1, w: "Senza variazione di flusso non c'è induzione. In più, il primario si comporterebbe quasi come un corto e si scalderebbe." },
-    { q: "Se alzi di 10 volte la tensione di trasmissione, a parità di potenza le perdite nella linea…", o: ["calano di 10 volte", "calano di 100 volte", "restano uguali", "aumentano di 10 volte"], a: 1, w: "La corrente scende di 10 volte e le perdite R·I² di 10² = 100 volte." }
-  ] }
+<p>Nonostante questo i trasformatori sono macchine molto efficienti: quelli grandi hanno un [[rendimento]] superiore al 98%.</p>` }
 ];
 
 /* ===========================================================
@@ -1220,28 +1106,6 @@ const FORMULAS = [
     ["P = √3 · VL · IL · cos φ", "Potenza trifase", "trifase"],
     ["V₁/V₂ = N₁/N₂ = I₂/I₁", "Trasformatore ideale", "trasformatore"] ] }
 ];
-
-/* ===========================================================
-   SALVATAGGIO PROGRESSI
-   (fallback in memoria se localStorage non è disponibile)
-   =========================================================== */
-const KEY = "luca_elettrotecnica";
-const store = {
-  mem: { done: [], quiz: {} },
-  load() {
-    try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && Array.isArray(d.done)) return { done: d.done, quiz: d.quiz || {} }; } catch {}
-    return this.mem;
-  },
-  save(d) { this.mem = d; try { localStorage.setItem(KEY, JSON.stringify(d)); } catch {} }
-};
-let state = store.load();
-const isDone = id => state.done.includes(id);
-function setDone(id, on) {
-  state.done = state.done.filter(x => x !== id);
-  if (on) state.done.push(id);
-  store.save(state);
-  updateProgress();
-}
 
 /* ===========================================================
    UTILITÀ
@@ -1530,45 +1394,27 @@ const WIDGETS = {
 const app = $("#app");
 const lessonIndex = id => LESSONS.findIndex(l => l.id === id);
 
-function updateProgress() {
-  const n = LESSONS.filter(l => isDone(l.id)).length, pct = Math.round(n / LESSONS.length * 100);
-  $("#bar").style.width = pct + "%";
-  $("#mini-prog").textContent = `${n}/${LESSONS.length} lezioni`;
-}
-
 function viewHome() {
-  const n = LESSONS.filter(l => isDone(l.id)).length, pct = Math.round(n / LESSONS.length * 100);
-  const next = LESSONS.find(l => !isDone(l.id));
   const lvl = key => {
-    const L = LEVELS[key], ls = LESSONS.filter(l => l.level === key), d = ls.filter(l => isDone(l.id)).length;
+    const L = LEVELS[key], ls = LESSONS.filter(l => l.level === key);
     return `<section class="level">
-      <div class="level-h"><span class="pill" style="background:${L.color}">Livello ${L.n}</span><h2>${L.name}</h2><span class="cnt">${d}/${ls.length}</span></div>
+      <div class="level-h"><span class="pill" style="background:${L.color}">Livello ${L.n}</span><h2>${L.name}</h2><span class="cnt">${ls.length} lezioni</span></div>
       <p class="level-d">${L.desc}</p>
-      ${ls.map(l => {
-        const i = lessonIndex(l.id), sc = state.quiz[l.id];
-        return `<a class="lcard${isDone(l.id) ? " is-done" : ""}" href="#l/${l.id}">
-          <span class="num">${isDone(l.id) ? "✓" : i + 1}</span>
+      ${ls.map(l => `<a class="lcard" href="#l/${l.id}">
+          <span class="num">${lessonIndex(l.id) + 1}</span>
           <span class="txt"><b>${esc(l.title)}</b><span>${esc(l.sub)}</span></span>
-          <span class="meta">${l.min} min${sc != null ? `<span class="sc">quiz ${sc}/${l.quiz.length}</span>` : ""}</span>
-        </a>`;
-      }).join("")}
+          <span class="meta">${l.min} min</span>
+        </a>`).join("")}
     </section>`;
   };
   app.innerHTML = `<div class="view">
     <section class="hero">
       <p class="k">Corso di elettrotecnica</p>
       <h1>Dalla legge di Ohm al trifase</h1>
-      <p>${LESSONS.length} lezioni brevi con esempi svolti, simulatori interattivi e un quiz alla fine di ognuna. I termini <a class="g" href="#" data-g="corrente">sottolineati</a> si toccano per leggerne la spiegazione.</p>
-      <div class="prog-row">
-        <div class="prog"><div class="t"><span>I tuoi progressi</span><span>${pct}%</span></div><div class="track"><i style="width:${pct}%"></i></div></div>
-        ${next ? `<a class="btn primary" href="#l/${next.id}">${n ? "Continua" : "Inizia"}: lezione ${lessonIndex(next.id) + 1} →</a>` : `<span class="btn done">Corso completato 🎉</span>`}
-      </div>
+      <p>${LESSONS.length} lezioni brevi con esempi svolti e simulatori interattivi. I termini <a class="g" href="#" data-g="corrente">sottolineati</a> si toccano per leggerne la spiegazione.</p>
     </section>
     ${lvl("base")}${lvl("inter")}
-    ${n ? `<p style="text-align:center"><button class="btn" id="reset">Azzera i progressi</button></p>` : ""}
   </div>`;
-  const r = $("#reset");
-  if (r) r.onclick = () => { if (confirm("Vuoi davvero azzerare progressi e risultati dei quiz?")) { state = { done: [], quiz: {} }; store.save(state); updateProgress(); viewHome(); } };
 }
 
 function viewLesson(id) {
@@ -1583,45 +1429,13 @@ function viewLesson(id) {
       <div class="goals"><b>In questa lezione</b><ul>${l.goals.map(g => `<li>${esc(g)}</li>`).join("")}</ul></div>
     </header>
     <div class="content">${linkTerms(l.body)}</div>
-    <section class="quiz content" id="quiz"><h2>Verifica</h2><div id="qres"></div>${l.quiz.map((q, qi) => `
-      <div class="q" data-q="${qi}"><p class="qt"><span>${qi + 1}.</span>${esc(q.q)}</p>
-      <div class="opts">${q.o.map((o, oi) => `<button class="opt" data-o="${oi}">${esc(o)}</button>`).join("")}</div></div>`).join("")}
-    </section>
-    <div class="l-foot">
-      <button class="btn${isDone(id) ? " done" : ""}" id="mark">${isDone(id) ? "✓ Completata" : "Segna come completata"}</button>
-      <span class="sp"></span>
-      ${next ? `<a class="btn primary" href="#l/${next.id}">Lezione successiva →</a>` : `<a class="btn primary" href="#">Torna alle lezioni</a>`}
-    </div>
     <nav class="pn">
       ${prev ? `<a href="#l/${prev.id}"><span>← Precedente</span><b>${esc(prev.title)}</b></a>` : ""}
-      ${next ? `<a class="nx" href="#l/${next.id}"><span>Successiva →</span><b>${esc(next.title)}</b></a>` : ""}
+      ${next ? `<a class="nx" href="#l/${next.id}"><span>Successiva →</span><b>${esc(next.title)}</b></a>` : `<a class="nx" href="#"><span>Fine del corso</span><b>Torna alle lezioni</b></a>`}
     </nav>
   </article>`;
 
   app.querySelectorAll("[data-w]").forEach(el => WIDGETS[el.dataset.w] && WIDGETS[el.dataset.w](el));
-
-  const mark = $("#mark");
-  const paintMark = () => { mark.className = "btn" + (isDone(id) ? " done" : ""); mark.textContent = isDone(id) ? "✓ Completata" : "Segna come completata"; };
-  mark.onclick = () => { setDone(id, !isDone(id)); paintMark(); };
-
-  let answered = 0, right = 0;
-  $("#quiz").addEventListener("click", e => {
-    const b = e.target.closest(".opt"); if (!b) return;
-    const box = b.closest(".q"), q = l.quiz[+box.dataset.q], pick = +b.dataset.o, ok = pick === q.a;
-    box.querySelectorAll(".opt").forEach((o, oi) => { o.disabled = true; if (oi === q.a) o.classList.add("right"); });
-    if (!ok) b.classList.add("wrong");
-    box.insertAdjacentHTML("beforeend", `<p class="why${ok ? "" : " no"}"><b>${ok ? "Esatto!" : "Non proprio."}</b> ${esc(q.w)}</p>`);
-    answered++; if (ok) right++;
-    if (answered === l.quiz.length) {
-      state.quiz[id] = Math.max(state.quiz[id] || 0, right);
-      if (right === l.quiz.length && !isDone(id)) { setDone(id, true); paintMark(); }
-      store.save(state);
-      $("#qres").innerHTML = `<div class="qres"><b>${right} / ${l.quiz.length}</b>${right === l.quiz.length ? "Perfetto: lezione completata!" : "Rileggi le parti che ti hanno messo in difficoltà e riprova."}
-        <div style="margin-top:.6rem"><button class="btn" id="retry">Rifai il quiz</button></div></div>`;
-      $("#retry").onclick = () => { viewLesson(id); $("#quiz").scrollIntoView(); };
-      $("#qres").scrollIntoView({ behavior: "smooth", block: "center" });
-    }
-  });
 }
 
 function viewFormule() {
@@ -1684,7 +1498,6 @@ function route() {
   window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", route);
-updateProgress();
 route();
 </script>
 </body>

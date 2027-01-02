@@ -1,7 +1,7 @@
 {
   "name": "Elettrotecnica",
   "short_name": "Elettrotecnica",
-  "description": "Lezioni di elettrotecnica dalle basi al livello intermedio, con esempi, simulatori e quiz.",
+  "description": "Lezioni di elettrotecnica dalle basi al livello intermedio, con esempi e simulatori.",
   "lang": "it",
   "start_url": "./",
   "scope": "./",

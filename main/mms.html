@@ -1,193 +1,508 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="style.css">
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Controlli automatici</title>
+<meta name="description" content="Il sistema massa-molla-smorzatore, dal modello alla risposta al gradino e al controllo PID." />
+<meta name="theme-color" content="#0b7285" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%230b7285'/%3E%3Cg fill='none' stroke='%23fff' stroke-width='11' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M34 50V142M34 76H44L52 60 64 92 76 60 84 76H102M34 120H62M102 120H76M62 104V136H74M62 104H74'/%3E%3C/g%3E%3Crect x='102' y='54' width='58' height='84' rx='9' fill='%23ffc531'/%3E%3C/svg%3E" />
+<link rel="preload" href="../font/gabarito.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="../font/source-serif-4.woff2" as="font" type="font/woff2" crossorigin />
 
-    <!-- START KATEX -->
+<!-- KaTeX disegna le formule scritte tra \( \) e \[ \] -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css" integrity="sha384-5TcZemv2l/9On385z///+d7MSYlvIEw9FuZTIdZ14vJLqWphw7e7ZPuOiCHJcFCP" crossorigin="anonymous" />
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js" integrity="sha384-cMkvdD8LoxVzGF/RPUKAcvmm49FQ0oxwDF3BGKtDXcEc+T1b2N+teh/OJfpU0jr6" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/contrib/auto-render.min.js" integrity="sha384-hCXGrW6PitJEwbkoStFjeJxv+fSOOQKOPbJxSfM6G5sWZjAyWhXiTIIAmQqnlLlh" crossorigin="anonymous" onload="renderMathInElement(document.body)"></script>
 
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css" integrity="sha384-5TcZemv2l/9On385z///+d7MSYlvIEw9FuZTIdZ14vJLqWphw7e7ZPuOiCHJcFCP" crossorigin="anonymous">
+<style>
+  @font-face { font-family: Gabarito; font-weight: 400 900; font-display: swap; src: url("../font/gabarito.woff2") format("woff2"); }
+  @font-face { font-family: "Source Serif 4"; font-weight: 200 900; font-display: swap; src: url("../font/source-serif-4.woff2") format("woff2"); }
 
-    <!-- The loading of KaTeX is deferred to speed up page rendering -->
-    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js" integrity="sha384-cMkvdD8LoxVzGF/RPUKAcvmm49FQ0oxwDF3BGKtDXcEc+T1b2N+teh/OJfpU0jr6" crossorigin="anonymous"></script>
+  :root {
+    color-scheme: light dark;
+    --fondo: #f4f9fa;
+    --testo: #12292f;
+    --fioco: #4b646b;
+    --riga: #cfdfe3;
+    --tinta: #e1eff2;
+    --accento: #0b7285;
+    --pos: #007f9b;      /* posizione della massa */
+    --forza: #c2570c;    /* forze e disturbi */
+    --titoli: Gabarito, ui-rounded, system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fondo: #0d1d22;
+      --testo: #e6f0f2;
+      --fioco: #9db4ba;
+      --riga: #28424a;
+      --tinta: #16303a;
+      --accento: #6cc5d6;
+      --pos: #2f9db3;
+      --forza: #d9822b;
+    }
+  }
 
-    <!-- To automatically render math in text elements, include the auto-render extension: -->
-    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/contrib/auto-render.min.js" integrity="sha384-hCXGrW6PitJEwbkoStFjeJxv+fSOOQKOPbJxSfM6G5sWZjAyWhXiTIIAmQqnlLlh" crossorigin="anonymous"
-        onload="renderMathInElement(document.body);"></script>
-  
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--fondo); color: var(--testo);
+    font: 400 1.125rem/1.62 "Source Serif 4", Georgia, serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .colonna { width: min(100% - 40px, 42rem); margin-inline: auto; }
 
-    <!-- END KATEX -->
+  /* ---- apertura: il sistema, da muovere con le dita ---- */
+  .testa { background: #0b7285; color: #fff; padding: max(40px, env(safe-area-inset-top)) 0 30px; }
+  h1 { margin: 0; font: 800 clamp(2.5rem, 10.5vw, 4.5rem)/.98 var(--titoli); letter-spacing: -.025em; }
+  .testa p { margin: 14px 0 0; font-size: 1.2rem; line-height: 1.4; max-width: 30em; text-wrap: balance; }
+  .sistema { display: block; width: 100%; height: auto; margin: 26px 0 8px; overflow: visible; }
+  .sistema .filo { fill: none; stroke: #fff; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+  .sistema .suolo { stroke: #fff; stroke-opacity: .4; stroke-width: 4; stroke-linecap: round; }
+  .sistema .tacca { stroke: #ffc531; stroke-width: 3; stroke-dasharray: 2 8; stroke-linecap: round; }
+  .sistema text { font: italic 400 34px KaTeX_Math, Georgia, serif; fill: #fff; }
+  .massa { cursor: grab; touch-action: pan-y; }
+  .massa:active { cursor: grabbing; }
+  .massa rect { fill: #ffc531; }
+  .massa text { fill: #12292f; font-size: 50px; }
+  .comandi { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
+  .comandi span { font-size: 1.05rem; }
+  button {
+    font: 700 1.05rem/1 var(--titoli); color: #12292f; background: #fff;
+    border: 0; border-radius: 99px; padding: 14px 22px 15px; cursor: pointer;
+  }
+  button:active { transform: scale(.97); }
+  button:focus-visible { outline: 4px solid #ffc531; outline-offset: 3px; }
 
-    <title>Luca Marseglia</title>
+  /* ---- testo ---- */
+  article { padding: 18px 0 8px; }
+  h2 { margin: 3.4rem 0 1rem; font: 800 clamp(1.8rem, 6.5vw, 2.35rem)/1.08 var(--titoli); letter-spacing: -.02em; text-wrap: balance; }
+  article > h2:first-child { margin-top: 2.2rem; }
+  h3 { margin: 2.3rem 0 .7rem; font: 700 1.4rem/1.15 var(--titoli); letter-spacing: -.01em; }
+  h2 + h3 { margin-top: 1.4rem; }
+  p { margin: 0 0 1.05rem; text-wrap: pretty; }
+  ul { margin: 0 0 1.15rem; padding: 0; list-style: none; }
+  li { padding: 9px 0; border-top: 1px solid var(--riga); }
+  li:last-child { border-bottom: 1px solid var(--riga); }
+  .voci li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 18px; }
+
+  .katex { font-size: 1.1em; }
+  .katex-display { margin: 1.15rem 0 1.3rem; padding: 4px 0; overflow-x: auto; overflow-y: hidden; }
+  .chiave { margin: 1.3rem 0 1.5rem; padding: 6px 18px; border-radius: 14px; background: var(--tinta); }
+  .chiave .katex-display { margin: .9rem 0; }
+  @media (max-width: 560px) {
+    .chiave { padding-inline: 10px; }
+    .katex-display > .katex { font-size: 1em; }
+    .schema text { font-size: 24px; }
+    .schema .s { font-size: 29px; }
+  }
+
+  .numeri { display: grid; gap: 0 36px; margin: 1.4rem 0 .6rem; }
+  .numeri h4 { margin: 0 0 8px; font: 700 1.1rem/1.2 var(--titoli); }
+  .numeri dl { margin: 0 0 1.2rem; }
+  .numeri dl div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 8px 0; border-top: 1px solid var(--riga); }
+  .numeri dt { color: var(--fioco); line-height: 1.3; }
+  .numeri dd { margin: 0; white-space: nowrap; }
+
+  .azioni { display: grid; gap: 20px 28px; margin: 1.5rem 0 1.7rem; }
+  .azioni h4 { margin: 0 0 4px; font: 700 1.2rem/1.2 var(--titoli); color: var(--accento); }
+  .azioni p { margin: 0; font-size: 1.03rem; line-height: 1.5; }
+
+  /* ---- figure ---- */
+  figure { margin: 1.8rem 0 2rem; }
+  figcaption { margin-top: 10px; font-size: 1rem; line-height: 1.45; color: var(--fioco); text-wrap: pretty; }
+  .schema { display: block; width: 100%; height: auto; }
+  .schema .l { fill: none; stroke: var(--testo); stroke-width: 2.4; }
+  .schema .b { fill: var(--tinta); stroke: var(--testo); stroke-width: 2.4; }
+  .schema .p { fill: var(--testo); }
+  .schema text { font: 600 19px var(--titoli); fill: var(--testo); text-anchor: middle; }
+  .schema .s { font: italic 400 24px KaTeX_Math, Georgia, serif; }
+  .schema .s.segno { font: 400 20px KaTeX_Main, Georgia, serif; }
+
+  .grafico { position: relative; }
+  .grafico svg { display: block; width: 100%; overflow: visible; touch-action: pan-y; }
+  .grafico text { font: 500 14px var(--titoli); fill: var(--fioco); }
+  .grafico .t { font-weight: 700; font-size: 16px; fill: var(--testo); }
+  .grafico .n { font-weight: 600; fill: var(--testo); paint-order: stroke; stroke: var(--fondo); stroke-width: 5px; stroke-linejoin: round; }
+  .grafico .g { stroke: var(--riga); stroke-width: 1; }
+  .grafico .r { stroke: var(--fioco); stroke-width: 1.5; stroke-dasharray: 5 5; }
+  .grafico .c { fill: none; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+  .grafico .m { stroke: var(--testo); stroke-width: 1; }
+  .grafico .pt { stroke: var(--fondo); stroke-width: 2; }
+  .lettura {
+    position: absolute; top: 0; left: 0; z-index: 2; pointer-events: none;
+    padding: 8px 12px 9px; border-radius: 10px;
+    background: var(--testo); color: var(--fondo);
+    font: 500 .9rem/1.35 var(--titoli); white-space: nowrap;
+  }
+  .lettura b { font-weight: 700; }
+  .lettura i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 7px; vertical-align: middle; }
+  .lettura div + div { margin-top: 1px; }
+
+  .fine { padding: 14px 0 max(52px, env(safe-area-inset-bottom)); }
+  .fine a { font: 700 1.1rem/1.3 var(--titoli); color: var(--accento); text-underline-offset: 4px; }
+  a:focus-visible { outline: 3px solid var(--accento); outline-offset: 4px; border-radius: 4px; }
+
+  @media (min-width: 620px) {
+    .numeri { grid-template-columns: 1fr 1.25fr; }
+    .azioni { grid-template-columns: repeat(3, 1fr); }
+  }
+  @media (min-width: 900px) {
+    .testa { padding: 64px 0 44px; }
+    figure, .azioni { margin-inline: -5rem; }
+    figcaption { margin-inline: 5rem; }
+  }
+</style>
 </head>
 <body>
 
-    <header>
-        <div class="logo">
-            <h1>marseluca.github.io</h1>
-        </div>
-        <nav>
-            <a href="/index.html">Home</a>
-            <a href="about.html">Contatti</a>
-        </nav>
-    </header>
+<header class="testa">
+  <div class="colonna">
+    <h1>Controlli automatici</h1>
+    <p>Il sistema massa-molla-smorzatore, dal modello al controllo PID.</p>
+    <svg class="sistema" viewBox="0 0 640 214" role="img" aria-label="Una massa collegata a una parete da una molla e da uno smorzatore">
+      <path class="suolo" d="M14 200H626" />
+      <path class="filo" d="M14 14V200" />
+      <path class="tacca" d="M420 6V196" />
+      <path class="filo" id="molla" />
+      <path class="filo" d="M14 142H58M224 116H58V168H224" />
+      <path class="filo" id="stelo" />
+      <text x="150" y="26" text-anchor="middle">k</text>
+      <text x="141" y="108" text-anchor="middle">b</text>
+      <g class="massa" id="massa">
+        <rect x="330" y="26" width="180" height="172" rx="18" />
+        <text x="420" y="123" text-anchor="middle">m</text>
+      </g>
+    </svg>
+    <div class="comandi">
+      <button type="button" id="spinta">Dai una spinta</button>
+      <span>oppure trascina la massa e lasciala andare</span>
+    </div>
+  </div>
+</header>
 
-    <main>
-        <h2>Sistema Massa-molla-smorzatore</h2>
-        Per ricavare il sistema massa-molla-smorzatore, si applica il secondo principio della dinamica alla massa \(m\), per il quale:
-        \[ \sum_{i=1}^N \vec{F} = m \vec{a} \]
-        Nel nostro caso, le forze agenti sulla massa sono:
-        <ul>
-            <li>Forza elastica: \(F_e = kx\)</li>
-            <li>Forza di attrito viscoso: \(F_a = b\dot{x}\)</li>
-            <li>Forza esterna: \(F\)</li>
-        </ul>
-        La forza elastica e la forza di attrito viscoso sono entrambe negative, in quanto opposte al verso di spostamento della massa.
-        Quindi, per il secondo principio della dinamica, si ha:
-        \[ F - kx - b\dot{x} = m\ddot{x} \]
-        Da cui si ricava l'equazione differenziale del sistema massa-molla-smorzatore:
-        \[ m\ddot{x} + b\dot{x} + kx = F \]
-        In cui la forza esterna F rappresenta la perturbazione del sistema.
-        Se consideriamo anche un ingresso di controllo \(u\), l'equazione differenziale diventa:
-        \[ m\ddot{x} + b\dot{x} + kx = F + u \]
-        Se consideriamo il sistema in assenza di perturbazioni esterne, l'equazione differenziale si riduce a:
-        \[ m\ddot{x} + b\dot{x} + kx = u \]
-        Per risolvere l'equazione differenziale, si può utilizzare la trasformata di Laplace, ottenendo la funzione di trasferimento del sistema:
-        \[ ms^2X(s) + bsX(s) + kX(s) = U(s) \]
-        \[ X(s)(ms^2 + bs + k) = U(s) \]
-        \[ G(s) = \frac{X(s)}{U(s)} = \frac{1}{ms^2 + bs + k} \]
+<main class="colonna">
+<article>
 
-        <h2>Risposta al gradino</h2>
-        <h3>Analisi del valore a regime</h3>
-        La risposta al gradino del sistema massa-molla-smorzatore può essere analizzata considerando un ingresso a gradino unitario, ovvero \(u(t) = 1(t)\).
-        La trasformata di Laplace di un ingresso a gradino unitario è \(U(s) = \frac{1}{s}\).
-        La funzione di trasferimento del sistema è:
-        \[ G(s) = \frac{1}{ms^2 + bs + k} \]
-        La risposta del sistema in frequenza è data dal prodotto della funzione di trasferimento e dell'ingresso:
-        \[ Y(s) = G(s)U(s) = \frac{1}{ms^2 + bs + k} \cdot \frac{1}{s} \]
-        \[ = \frac{1}{s(ms^2 + bs + k)} \]
-        Per trovare il valore a regime della risposta al gradino, si può utilizzare il teorema del valore finale:
-        \[ \lim_{t \to \infty} y(t) = \lim_{s \to 0} sY(s) \]
-        \[ = \lim_{s \to 0} s \cdot \frac{1}{s(ms^2 + bs + k)} \]
-        \[ = \lim_{s \to 0} \frac{1}{ms^2 + bs + k} = \frac{1}{k} \]
-        Quindi, il valore a regime della risposta al gradino del sistema massa-molla-smorzatore è:
-        \[ \lim_{t \to \infty} y(t) = \frac{1}{k} \]
-        <h3>Analisi del transitorio</h3>
-        Per analizzare il transitorio della risposta al gradino del sistema, si possono considerare due parametri:
-        <ul>
-            <li>Tempo di assestamento</li>
-            <li>Sovraelongazione</li>
-        </ul>
-        Il tempo di assestamento è il tempo necessario affinché la risposta del sistema si stabilizzi entro un certo intervallo intorno al valore a regime.
-        Di solito l'intervallo è il 2% o il 5% del valore a regime.
-        La sovraelongazione è la massima escursione della risposta oltre il valore a regime, espressa in percentuale del valore a regime.
-        Per calcolare questi parametri, si può utilizzare la forma standard della funzione di trasferimento del sistema massa-molla-smorzatore:
-        \[ G(s) = \frac{\omega_n^2}{s^2 + 2\zeta\omega_n s + \omega_n^2} \]
-        In cui:
-        <ul>
-        <li>\( \omega_n  \) è la pulsazione naturale del sistema</li>
-        <li>\( \zeta \) è il coefficiente di smorzamento del sistema</li>
-        </ul>
-        Possiamo così ricavare i parametri \(\omega_n\) e \(\zeta\) in funzione dei parametri fisici del sistema \(m\), \(b\) e \(k\):
-        <ul>
-        <li>\( \omega_n = \sqrt{\frac{k}{m}} \)</li>
-        <li>\( \zeta = \frac{b}{2\sqrt{mk}} \)</li>
-        </ul>
-        
-        Il tempo di assestamento e la sovraelongazione sono dati dalle seguenti formule:
-        <ul>
-            <li>\( T_s \approx \frac{4}{\zeta\omega_n} \) (per il 2% del valore a regime)</li>
-            <li>\( M_p = e^{-\frac{\pi\zeta}{\sqrt{1-\zeta^2}}}\cdot 100\% \)</li>
-        </ul>
-        <h2>Risultati</h2>
-        Consideriamo un sistema reale con i seguenti parametri:
-        <ul>
-            <li>Massa \(m = 250 \, kg\)</li>
-            <li>Costante elastica \(k = 20000 \, N/m\)</li>
-            <li>Coefficiente di attrito viscoso \(b = 500 \, Ns/m\)</li>
-        </ul>
-        Calcoliamo i parametri \(\omega_n\) e \(\zeta\):
-        <ul>    
-            <li>\( \omega_n = \sqrt{\frac{20000}{250}} = 8.944 \, rad/s\)</li>
-            <li>\( \zeta = \frac{500}{2\sqrt{250 \cdot 20000}} = 0.1581\)</li>
-        </ul>
-        Calcoliamo il valore a regime della risposta al gradino:
-        \[ \lim_{t \to \infty} y(t) = \frac{1}{20000} = 5\cdot 10^{-5} \, m \]
-        Calcoliamo il tempo di assestamento e la sovraelongazione:
-        <ul>
-            <li>\( T_s \approx \frac{4}{0.1581 \cdot 8.944} = 2.83 \, s\)</li>
-            <li>\( M_p = e^{-\frac{\pi \cdot 0.1581}{\sqrt{1-0.1581^2}}} \cdot 100\% = 59\% \)</li>
-        </ul>
-        Ci si aspetta quindi che la risposta al gradino del sistema massa-molla-smorzatore abbia un valore a regime di \(5 \cdot 10^{-5} \, m\), un tempo di assestamento di circa \(2.83 \, s\) e un picco massimo del \(59\%\) oltre il valore a regime,
-        corrispondente a circa \(8 \cdot 10^{-5} \, m\). Inotre, essendo il coefficiente di smorzamento molto minore di 1, il sistema è fortemente sottosmorzato e presenta ampie oscillazioni nel transitorio.
-        <h3>Simulazione in Simulink</h3>
-        La simulazione in Simulink conferma i risultati teorici ottenuti:<br><br>
-        <center><img src="mms_simulink.png"></center>
-    
-    <h3>Presenza di disturbi sull'ingresso</h3>
-    La presenza di disturbi sull'ingresso può influenzare la risposta del sistema massa-molla-smorzatore in diversi modi, a seconda della natura e dell'ampiezza del disturbo.
-    Il disturbo può essere modellato come un segnale additivo sull'ingresso del sistema, cosicché l'equazione differenziale diventa:
-    \[ m\ddot{x} + b\dot{x} + kx = u + F \]
-    Dove \(F\) rappresenta il disturbo, ossia un forzamento esterno non desiderato che agisce sul sistema.
-    I disturbi possono essere di vario tipo. Nel nostro caso, consideriamo un segnale con finestre a gradino di ampiezza variabile, che simula un disturbo impulsivo che agisce sul sistema in momenti specifici:
-    \[ F(t) = \begin{cases}
-    0, & t < 1 \\
-    -6000, & 1 \leq t < 1.5 \\
-    0, & 1.5 \leq t < 7 \\
-    -4000, & 7 \leq t < 7.5 \\
-    0, & t \geq 7.5
-    \end{cases}
-    \]
-    Il sistema presenta il seguente comportamento in presenza di tale disturbo:<br><br>
-    <center><img src="mms_disturbance.png"></center><br><br>
-    Si nota che il disturbo provoca delle deviazioni dalla traiettoria, con un'ampiezza delle oscillazioni che supera i 20 cm.
+  <h2>Sistema massa-molla-smorzatore</h2>
+  <p>Per ricavare il sistema massa-molla-smorzatore, si applica il secondo principio della dinamica alla massa \(m\), per il quale:</p>
+  \[ \sum_{i=1}^N \vec{F}_i = m \vec{a} \]
+  <p>Nel nostro caso, le forze agenti sulla massa sono:</p>
+  <ul class="voci">
+    <li><span>Forza elastica</span> <span>\(F_e = kx\)</span></li>
+    <li><span>Forza di attrito viscoso</span> <span>\(F_a = b\dot{x}\)</span></li>
+    <li><span>Forza esterna</span> <span>\(F\)</span></li>
+  </ul>
+  <p>La forza elastica e la forza di attrito viscoso sono entrambe negative, in quanto opposte al verso di spostamento della massa. Quindi, per il secondo principio della dinamica, si ha:</p>
+  \[ F - kx - b\dot{x} = m\ddot{x} \]
+  <p>Da cui si ricava l'equazione differenziale del sistema massa-molla-smorzatore:</p>
+  <div class="chiave">\[ m\ddot{x} + b\dot{x} + kx = F \]</div>
+  <p>In cui la forza esterna \(F\) rappresenta la perturbazione del sistema. Se consideriamo anche un ingresso di controllo \(u\), l'equazione differenziale diventa:</p>
+  \[ m\ddot{x} + b\dot{x} + kx = F + u \]
+  <p>Se consideriamo il sistema in assenza di perturbazioni esterne, l'equazione differenziale si riduce a:</p>
+  \[ m\ddot{x} + b\dot{x} + kx = u \]
+  <p>Per risolvere l'equazione differenziale, si può utilizzare la trasformata di Laplace, ottenendo la funzione di trasferimento del sistema:</p>
+  \[ ms^2X(s) + bsX(s) + kX(s) = U(s) \]
+  \[ X(s)(ms^2 + bs + k) = U(s) \]
+  <div class="chiave">\[ G(s) = \frac{X(s)}{U(s)} = \frac{1}{ms^2 + bs + k} \]</div>
 
-    <h2>Controllo PID</h2>
-    Un controllo PID è un tipo di controllo retroazionato ampiamente utilizzato nei sistemi di controllo automatico per regolare vari processi. Il controllo PID combina tre azioni di controllo distinte: 
-    proporzionale, integrale e derivativa, per ottenere una risposta desiderata del sistema.
-    <ul>
-    <li>L'azione proporzionale (P) è basata sull'errore attuale tra il valore desiderato (setpoint) e il valore misurato. L'azione proporzionale produce una risposta proporzionale all'errore, cercando di ridurlo rapidamente.</li>
-    <li>L'azione integrale (I) tiene conto dell'errore accumulato nel tempo. Questa azione è utile per eliminare l'offset che può verificarsi con l'azione proporzionale da sola, garantendo che il sistema raggiunga e mantenga il setpoint nel lungo termine.</li>
-    <li>L'azione derivativa (D) si basa sulla velocità di variazione dell'errore. Questa azione aiuta a prevedere il comportamento futuro del sistema e a smorzare le oscillazioni, migliorando la stabilità del sistema.</li>
-    </ul>
-    La combinazione di queste tre azioni consente al controllo PID di adattarsi a un'ampia varietà di sistemi e condizioni operative, rendendolo uno strumento versatile ed efficace per il controllo automatico.
-    La legge di controllo PID può essere espressa matematicamente come:
-    \[ u(t) = K_p e(t) + K_i \int e(t) dt + K_d d\frac{e(t)}{dt} \]
-    Dove:
-    <ul>
-        <li>\(u(t)\) è l'uscita del controllore (segnale di controllo)</li>
-        <li>\(e(t)\) è l'errore tra il setpoint e la variabile di processo</li>
-        <li>\(K_p\) è il guadagno proporzionale</li>
-        <li>\(K_i\) è il guadagno integrale</li>
-        <li>\(K_d\) è il guadagno derivativo</li>
-    </ul>
-    L'implementazione di un controllo PID richiede la sintonia dei guadagni \(K_p\), \(K_i\) e \(K_d\) per ottenere le prestazioni desiderate del sistema, come la velocità di risposta, la stabilità e la riduzione dell'errore a regime.
-    <br><br>
-    In MATLAB è possibile utilizzare il blocco PID Controller per implementare un controllo PID sul sistema massa-molla-smorzatore.
-    Il tuning dei guadagni può essere effettuata manualmente o utilizzando la funzione di autotuning del blocco.
-    Il tuning automatico può essere eseguito selezionando il blocco PID Controller, facendo clic con il tasto destro del mouse e scegliendo "Tune...".
-    Dopo aver eseguito il tuning, i guadagni ottimali per il nostro sistema sono:
-    <ul>
-        <li>\(K_p = 2660067276.03698\)</li>
-        <li>\(K_i = 643576168521.694\)</li>
-        <li>\(K_d = 2228583.88155931\)</li>
-    </ul>
-    La simulazione in Simulink con il controllo PID mostra una risposta al gradino decisamente migliorata rispetto al sistema senza controllo:
-    <br><br>
-    <center><img src="mms_pidres1.png"></center>
-    <br><br>
-    Vediamo ora l'effetto del disturbo impulsivo sul sistema con controllo PID, confrontandolo con il sistema senza controllo:
-    <br><br>
-    <center><img src="mms_pidres2.png"></center>
-    <br><br>
-    Possiamo osservare che il sistema con controllo PID riesce a mantenere la posizione desiderata con un'oscillazione minima, nonostante la presenza del disturbo, al contrario del sistema senza controllo che presenta oscillazioni significative.
-    <br>
-    In conclusione, l'implementazione di un controllo PID sul sistema massa-molla-smorzatore migliora significativamente la risposta del sistema, riducendo l'errore a regime e aumentando la stabilità in presenza di disturbi esterni.    
-     <br><br>
-    La 
-    </main>
+  <h2>Risposta al gradino</h2>
+  <h3>Analisi del valore a regime</h3>
+  <p>La risposta al gradino del sistema massa-molla-smorzatore può essere analizzata considerando un ingresso a gradino unitario, ovvero \(u(t) = 1(t)\), la cui trasformata di Laplace è \(U(s) = \frac{1}{s}\).</p>
+  <p>Nel dominio di Laplace, la risposta del sistema è data dal prodotto della funzione di trasferimento e dell'ingresso:</p>
+  \[ Y(s) = G(s)U(s) = \frac{1}{s(ms^2 + bs + k)} \]
+  <p>Per trovare il valore a regime della risposta al gradino, si può utilizzare il teorema del valore finale:</p>
+  \[ \begin{aligned} \lim_{t \to \infty} y(t) &= \lim_{s \to 0} sY(s) \\ &= \lim_{s \to 0} s \cdot \frac{1}{s(ms^2 + bs + k)} \\ &= \lim_{s \to 0} \frac{1}{ms^2 + bs + k} \end{aligned} \]
+  <p>Quindi, il valore a regime della risposta al gradino del sistema massa-molla-smorzatore è:</p>
+  <div class="chiave">\[ \lim_{t \to \infty} y(t) = \frac{1}{k} \]</div>
+
+  <h3>Analisi del transitorio</h3>
+  <p>Per analizzare il transitorio della risposta al gradino del sistema, si possono considerare due parametri:</p>
+  <ul>
+    <li><b>Tempo di assestamento</b>: il tempo necessario affinché la risposta del sistema si stabilizzi entro un certo intervallo intorno al valore a regime, di solito il 2% o il 5%.</li>
+    <li><b>Sovraelongazione</b>: la massima escursione della risposta oltre il valore a regime, espressa in percentuale del valore a regime.</li>
+  </ul>
+  <p>Per calcolare questi parametri, si può utilizzare la forma standard della funzione di trasferimento, a meno del guadagno statico \(1/k\):</p>
+  \[ G(s) = \frac{\omega_n^2}{s^2 + 2\zeta\omega_n s + \omega_n^2} \]
+  <p>In cui \(\omega_n\) è la pulsazione naturale e \(\zeta\) è il coefficiente di smorzamento del sistema. In funzione dei parametri fisici \(m\), \(b\) e \(k\) valgono:</p>
+  \[ \omega_n = \sqrt{\frac{k}{m}} \qquad \zeta = \frac{b}{2\sqrt{mk}} \]
+  <p>Il tempo di assestamento (al 2% del valore a regime) e la sovraelongazione sono dati dalle seguenti formule:</p>
+  <div class="chiave">\[ T_s \approx \frac{4}{\zeta\omega_n} \]
+  \[ M_p = e^{-\frac{\pi\zeta}{\sqrt{1-\zeta^2}}}\cdot 100\% \]</div>
+
+  <h2>Risultati</h2>
+  <p>Consideriamo un sistema reale e calcoliamo i parametri della sua risposta al gradino.</p>
+  <div class="numeri">
+    <div>
+      <h4>Parametri del sistema</h4>
+      <dl>
+        <div><dt>Massa</dt><dd>\(m = 250\ \text{kg}\)</dd></div>
+        <div><dt>Costante elastica</dt><dd>\(k = 20000\ \text{N/m}\)</dd></div>
+        <div><dt>Attrito viscoso</dt><dd>\(b = 500\ \text{Ns/m}\)</dd></div>
+      </dl>
+    </div>
+    <div>
+      <h4>Valori calcolati</h4>
+      <dl>
+        <div><dt>Pulsazione naturale</dt><dd>\(\omega_n = 8{,}944\ \text{rad/s}\)</dd></div>
+        <div><dt>Smorzamento</dt><dd>\(\zeta = 0{,}1118\)</dd></div>
+        <div><dt>Valore a regime</dt><dd>\(1/k = 5\cdot 10^{-5}\ \text{m}\)</dd></div>
+        <div><dt>Tempo di assestamento</dt><dd>\(T_s \approx 4\ \text{s}\)</dd></div>
+        <div><dt>Sovraelongazione</dt><dd>\(M_p = 70\%\)</dd></div>
+      </dl>
+    </div>
+  </div>
+  <p>Ci si aspetta quindi che la risposta al gradino abbia un valore a regime di \({5 \cdot 10^{-5}\ \text{m}}\), un tempo di assestamento di circa \(4\ \text{s}\) e un picco massimo del \(70\%\) oltre il valore a regime, corrispondente a circa \({8{,}5 \cdot 10^{-5}\ \text{m}}\). Inoltre, essendo il coefficiente di smorzamento molto minore di 1, il sistema è fortemente sottosmorzato e presenta ampie oscillazioni nel transitorio.</p>
+
+  <h3>Simulazione in Simulink</h3>
+  <p>La simulazione in Simulink conferma i risultati teorici ottenuti:</p>
+  <figure>
+    <div class="grafico" id="g-gradino"></div>
+    <figcaption>Risposta a una forza costante di 1 N, applicata all'istante zero. I grafici di questa pagina sono ricalcolati con i parametri del modello Simulink.</figcaption>
+  </figure>
+
+  <h3>Presenza di disturbi sull'ingresso</h3>
+  <p>La presenza di disturbi sull'ingresso può influenzare la risposta del sistema massa-molla-smorzatore in diversi modi, a seconda della natura e dell'ampiezza del disturbo. Il disturbo può essere modellato come un segnale additivo sull'ingresso del sistema, cosicché l'equazione differenziale diventa:</p>
+  \[ m\ddot{x} + b\dot{x} + kx = u + F \]
+  <p>Dove \(F\) rappresenta il disturbo, ossia un forzamento esterno non desiderato che agisce sul sistema. I disturbi possono essere di vario tipo. Nel nostro caso, consideriamo un segnale con finestre a gradino di ampiezza variabile, che simula un disturbo impulsivo che agisce sul sistema in momenti specifici:</p>
+  \[ F(t) = \begin{cases} -6000\ \text{N}, & 1 \leq t < 1{,}5 \\ -4000\ \text{N}, & 7 \leq t < 7{,}5 \\ 0, & \text{altrove} \end{cases} \]
+  <p>Il sistema presenta il seguente comportamento in presenza di tale disturbo:</p>
+  <figure>
+    <div class="grafico" id="g-disturbo"></div>
+    <figcaption>I due colpi durano mezzo secondo ciascuno, ma la massa continua a oscillare per diversi secondi.</figcaption>
+  </figure>
+  <p>Si nota che il disturbo provoca delle deviazioni dalla traiettoria, con oscillazioni che arrivano a circa 50 cm.</p>
+
+  <h2>Controllo PID</h2>
+  <p>Un controllo PID è un tipo di controllo retroazionato ampiamente utilizzato nei sistemi di controllo automatico per regolare vari processi. Misura la variabile di processo, la confronta con il valore desiderato (setpoint) e agisce sull'errore.</p>
+  <figure>
+    <svg class="schema" viewBox="0 0 620 214" role="img" aria-label="Schema a blocchi: l'errore tra riferimento e posizione entra nel PID, la sua uscita u si somma al disturbo F ed entra nel sistema, la cui posizione x torna indietro">
+      <path class="l" d="M10 100H78M112 100H168M268 100H330M364 100H420M540 100H604M572 100V190H95V123M347 24V77" />
+      <path class="p" d="M78 100l-13-6v12zM168 100l-13-6v12zM330 100l-13-6v12zM420 100l-13-6v12zM610 100l-13-6v12zM95 117l-6 13h12zM347 83l-6-13h12z" />
+      <circle class="b" cx="95" cy="100" r="17" /><circle class="b" cx="347" cy="100" r="17" />
+      <rect class="b" x="168" y="70" width="100" height="60" rx="10" /><rect class="b" x="420" y="70" width="120" height="60" rx="10" />
+      <circle class="p" cx="572" cy="100" r="4.5" />
+      <text x="218" y="107">PID</text><text x="480" y="107">Sistema</text>
+      <text class="s" x="30" y="88">r</text><text class="s" x="134" y="88">e</text>
+      <text class="s" x="294" y="88">u</text><text class="s" x="366" y="38">F</text><text class="s" x="590" y="86">x</text>
+      <text class="s segno" x="74" y="136">−</text><text class="s segno" x="64" y="88">+</text>
+    </svg>
+    <figcaption>Il controllore riceve l'errore \(e = r - x\) e calcola la forza \(u\), che si somma al disturbo \(F\).</figcaption>
+  </figure>
+  <p>Il controllo PID combina tre azioni di controllo distinte, proporzionale, integrale e derivativa, per ottenere una risposta desiderata del sistema:</p>
+  <div class="azioni">
+    <div><h4>Proporzionale</h4><p>È basata sull'errore attuale tra il setpoint e il valore misurato. Produce una risposta proporzionale all'errore, cercando di ridurlo rapidamente.</p></div>
+    <div><h4>Integrale</h4><p>Tiene conto dell'errore accumulato nel tempo. Elimina l'offset che può rimanere con la sola azione proporzionale, così il sistema raggiunge e mantiene il setpoint nel lungo termine.</p></div>
+    <div><h4>Derivativa</h4><p>Si basa sulla velocità di variazione dell'errore. Aiuta a prevedere il comportamento futuro del sistema e a smorzare le oscillazioni, migliorando la stabilità.</p></div>
+  </div>
+  <p>La combinazione di queste tre azioni consente al controllo PID di adattarsi a un'ampia varietà di sistemi e condizioni operative, rendendolo uno strumento versatile ed efficace per il controllo automatico. La legge di controllo può essere espressa matematicamente come:</p>
+  <div class="chiave">\[ u(t) = K_p\, e(t) + K_i \int e(t)\, dt + K_d \frac{de(t)}{dt} \]</div>
+  <p>Dove:</p>
+  <ul class="voci">
+    <li><span>Uscita del controllore (segnale di controllo)</span> <span>\(u(t)\)</span></li>
+    <li><span>Errore tra il setpoint e la variabile di processo</span> <span>\(e(t)\)</span></li>
+    <li><span>Guadagno proporzionale</span> <span>\(K_p\)</span></li>
+    <li><span>Guadagno integrale</span> <span>\(K_i\)</span></li>
+    <li><span>Guadagno derivativo</span> <span>\(K_d\)</span></li>
+  </ul>
+
+  <h3>Sintonia dei guadagni</h3>
+  <p>L'implementazione di un controllo PID richiede la sintonia dei guadagni \(K_p\), \(K_i\) e \(K_d\) per ottenere le prestazioni desiderate del sistema, come la velocità di risposta, la stabilità e la riduzione dell'errore a regime.</p>
+  <p>In MATLAB è possibile utilizzare il blocco PID Controller per implementare un controllo PID sul sistema massa-molla-smorzatore. Il tuning dei guadagni può essere effettuato manualmente o utilizzando la funzione di autotuning del blocco: si seleziona il blocco PID Controller, si fa clic con il tasto destro del mouse e si sceglie «Tune…».</p>
+  <p>Dopo aver eseguito il tuning, i guadagni ottimali per il nostro sistema sono:</p>
+  <ul class="voci">
+    <li><span>Proporzionale</span> <span>\(K_p = 2{,}660 \cdot 10^{9}\)</span></li>
+    <li><span>Integrale</span> <span>\(K_i = 6{,}436 \cdot 10^{11}\)</span></li>
+    <li><span>Derivativo</span> <span>\(K_d = 2{,}229 \cdot 10^{6}\)</span></li>
+  </ul>
+
+  <h3>Risposta al gradino con il PID</h3>
+  <p>La simulazione in Simulink con il controllo PID mostra una risposta al gradino decisamente migliorata rispetto al sistema senza controllo:</p>
+  <figure>
+    <div class="grafico" id="g-pid"></div>
+    <figcaption>Risposta a un setpoint di 1 m. L'asse del tempo è in millisecondi: senza controllo servivano circa 4 secondi per assestarsi.</figcaption>
+  </figure>
+
+  <h3>Effetto del disturbo con il PID</h3>
+  <p>Vediamo ora l'effetto del disturbo impulsivo sul sistema con controllo PID, confrontandolo con il sistema senza controllo:</p>
+  <figure>
+    <div class="grafico" id="g-confronto"></div>
+    <figcaption>Le due scale sono diverse: metri sopra, milionesimi di metro sotto.</figcaption>
+  </figure>
+  <p>Possiamo osservare che il sistema con controllo PID riesce a mantenere la posizione desiderata con un'oscillazione minima, nonostante la presenza del disturbo, al contrario del sistema senza controllo che presenta oscillazioni significative.</p>
+  <p>In conclusione, l'implementazione di un controllo PID sul sistema massa-molla-smorzatore migliora significativamente la risposta del sistema, riducendo l'errore a regime e aumentando la stabilità in presenza di disturbi esterni.</p>
+
+</article>
+<footer class="fine"><a href="../">Torna a Le mie app</a></footer>
+</main>
+
+<script>
+/* ===== Il modello: gli stessi parametri del file mms.slx ===== */
+const m = 250, b = 500, k = 20000;
+const wn = Math.sqrt(k / m), z = b / (2 * Math.sqrt(m * k)), wd = wn * Math.sqrt(1 - z * z);
+
+// risposta (in metri) a un gradino di 1 N, senza controllo
+const gradino = t => t <= 0 ? 0 : (1 - Math.exp(-z * wn * t) * (Math.cos(wd * t) + z * wn / wd * Math.sin(wd * t))) / k;
+// con il PID: somma di esponenziali, dai poli del sistema ad anello chiuso
+const poli = [-1016256.8368766744, -7633.478047645993, -1031.991932674895, -329.67610637397564];
+const somma = (t, r) => r.reduce((s, c, i) => s + c * Math.exp(poli[i] * t), 0);
+const pidSetpoint = t => t <= 0 ? 0 : 1 + somma(t, [0.008928200275048398, -1.2189787509771421, 0.23131234101226533, -0.021261790310176675]);
+const pidForza = t => t <= 0 ? 0 : somma(t, [0, 8.369979798296279e-11, -8.703941929249441e-10, 7.866944295214175e-10]);
+
+// il disturbo: quattro scalini di forza (istante, ampiezza in newton)
+const scalini = [[1, -6000], [1.5, 6000], [7, -4000], [7.5, 4000]];
+const forza = t => scalini.reduce((s, [t0, a]) => s + (t >= t0 ? a : 0), 0);
+const conDisturbo = f => t => scalini.reduce((s, [t0, a]) => s + a * f(t - t0), 0);
+
+/* ===== Grafici ===== */
+const num = (v, d) => (Math.abs(v) < 0.5 * 10 ** -d ? 0 : v).toLocaleString("it-IT", { maximumFractionDigits: d, useGrouping: false }).replace("-", "−");
+const NS = "http://www.w3.org/2000/svg";
+function el(nome, attr, padre, testo) {
+  const e = document.createElementNS(NS, nome);
+  for (const a in attr) e.setAttribute(a, attr[a]);
+  if (testo != null) e.textContent = testo;
+  padre.append(e);
+  return e;
+}
+
+function grafico(id, { x, tacche, xl, xd = 2, xn = "t", istanti = [], pannelli }) {
+  const box = document.getElementById(id);
+  let largo = 0;
+  const disegna = () => {
+    const W = Math.round(box.clientWidth);
+    if (!W || W === largo) return;
+    largo = W;
+    box.textContent = "";
+    const sx = 46, dx = 12, alto = p => p.h || (W < 560 ? 190 : 230);
+    const X = v => sx + (v - x[0]) / (x[1] - x[0]) * (W - sx - dx);
+    let y0 = 0;
+    const svg = el("svg", { tabindex: 0, role: "img", "aria-label": pannelli.map(p => p.titolo).join("; ") }, box);
+    const fatti = pannelli.map(p => {
+      const su = y0 + 36, giu = su + alto(p), Y = v => giu - (v - p.y[0]) / (p.y[1] - p.y[0]) * (giu - su);
+      el("text", { class: "t", x: 0, y: y0 + 16 }, svg, p.titolo);
+      p.tacche.forEach(v => {
+        el("line", { class: "g", x1: sx, x2: W - dx, y1: Y(v), y2: Y(v) }, svg);
+        el("text", { x: sx - 9, y: Y(v) + 5, "text-anchor": "end" }, svg, num(v, 2));
+      });
+      tacche.forEach(v => el("line", { class: "g", x1: X(v), x2: X(v), y1: su, y2: giu }, svg));
+      (p.righe || []).forEach(r => el("line", r.x != null
+        ? { class: "r", x1: X(r.x), x2: X(r.x), y1: su, y2: giu }
+        : { class: "r", x1: sx, x2: W - dx, y1: Y(r.y), y2: Y(r.y) }, svg));
+      // punti fitti quanto i pixel, più quelli attorno ai cambi bruschi
+      const ts = [];
+      for (let i = 0; i <= W * 1.5; i++) ts.push(x[0] + (x[1] - x[0]) * i / (W * 1.5));
+      istanti.forEach(t0 => { ts.push(t0 - 1e-9, t0); for (let j = 1; j < 60; j++) ts.push(t0 + 1e-4 * 1.12 ** j); });
+      ts.sort((a, c) => a - c);
+      const d = ts.filter(t => t >= x[0] && t <= x[1]).map((t, i) => (i ? "L" : "M") + X(t).toFixed(1) + " " + Y(p.f(t)).toFixed(1)).join("");
+      el("path", { class: "c", d, style: `stroke: var(--${p.colore})` }, svg);
+      (p.note || []).forEach(n => {
+        if (n.punto) el("circle", { class: "pt", cx: X(n.x), cy: Y(n.y), r: 5, style: `fill: var(--${p.colore})` }, svg);
+        el("text", { class: "n", x: X(n.x) + (n.dx || 0), y: Y(n.y) + (n.dy || 0), "text-anchor": n.a || "start" }, svg, n.testo);
+      });
+      y0 = giu + 30;
+      return { p, su, giu, Y };
+    });
+    const fondo = y0 - 30;
+    tacche.forEach(v => el("text", { x: X(v), y: fondo + 20, "text-anchor": "middle" }, svg, num(v, 2)));
+    el("text", { x: W - dx, y: fondo + 42, "text-anchor": "end" }, svg, xl);
+    const H = fondo + 46;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("height", H);
+
+    // lettura dei valori passando sopra (o con le frecce)
+    const g = el("g", { visibility: "hidden" }, svg);
+    const asta = el("line", { class: "m", y1: fatti[0].su, y2: fondo }, g);
+    const pt = fatti.map(({ p }) => el("circle", { class: "pt", r: 5, style: `fill: var(--${p.colore})` }, g));
+    const et = document.createElement("div"); et.className = "lettura"; et.hidden = true; box.append(et);
+    let ora = x[0];
+    const mostra = t => {
+      ora = Math.min(x[1], Math.max(x[0], t));
+      g.setAttribute("visibility", "visible");
+      asta.setAttribute("x1", X(ora)); asta.setAttribute("x2", X(ora));
+      et.textContent = "";
+      const riga = (v, colore, nome) => {
+        const r = document.createElement("div");
+        if (colore) { const i = document.createElement("i"); i.style.background = `var(--${colore})`; r.append(i); }
+        const s = document.createElement("b"); s.textContent = v; r.append(s, nome ? " " + nome : ""); et.append(r);
+      };
+      riga(`${xn} = ${num(ora, xd)} ${xl.match(/\((.*)\)/)[1]}`);
+      fatti.forEach(({ p, Y }, i) => {
+        const v = p.f(ora);
+        pt[i].setAttribute("cx", X(ora)); pt[i].setAttribute("cy", Y(v));
+        riga(`${num(v, p.cifre)} ${p.unita}`, p.colore, fatti.length > 1 && p.nome);
+      });
+      et.hidden = false;
+      const w = et.offsetWidth, px = X(ora);
+      et.style.transform = `translate(${px + 14 + w > W ? px - 14 - w : px + 14}px, ${fatti[0].su + 6}px)`;
+    };
+    const nascondi = () => { g.setAttribute("visibility", "hidden"); et.hidden = true; };
+    const daPuntatore = e => { const r = svg.getBoundingClientRect(); mostra(x[0] + (e.clientX - r.left - sx) / (W - sx - dx) * (x[1] - x[0])); };
+    svg.onpointermove = daPuntatore; svg.onpointerdown = daPuntatore;
+    svg.onpointerleave = nascondi; svg.onblur = nascondi;
+    svg.onkeydown = e => {
+      const passo = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (passo) { e.preventDefault(); mostra(ora + passo * (x[1] - x[0]) / 100); }
+    };
+  };
+  disegna();
+  new ResizeObserver(disegna).observe(box);
+}
+
+const posizione = { titolo: "Posizione (m)", nome: "posizione", unita: "m", cifre: 3, colore: "pos", y: [-.6, .4], tacche: [-.6, -.4, -.2, 0, .2, .4], f: conDisturbo(gradino) };
+const disturbo = { titolo: "Disturbo (N)", nome: "disturbo", unita: "N", cifre: 0, colore: "forza", y: [-6500, 500], tacche: [-6000, -4000, -2000, 0], f: forza, h: 130 };
+const tempo = { x: [0, 12], tacche: [0, 2, 4, 6, 8, 10, 12], xl: "tempo (s)", istanti: scalini.map(s => s[0]) };
+
+grafico("g-gradino", {
+  x: [0, 8], tacche: [0, 2, 4, 6, 8], xl: "tempo (s)",
+  pannelli: [{ titolo: "Posizione (10⁻⁵ m)", unita: "· 10⁻⁵ m", cifre: 2, colore: "pos", y: [0, 10], tacche: [0, 2, 4, 6, 8, 10],
+    f: t => gradino(t) * 1e5, righe: [{ y: 5 }, { x: 4 }],
+    note: [{ x: Math.PI / wd, y: 8.51, punto: 1, dx: 12, dy: 2, testo: "picco 8,5 (+70%)" },
+           { x: 4, y: 1, dx: 9, testo: "assestamento 4 s" },
+           { x: 8, y: 5, dy: -10, a: "end", testo: "valore a regime 5" }] }]
+});
+grafico("g-disturbo", { ...tempo, pannelli: [
+  { ...posizione, note: [{ x: 1.3535, y: -.511, punto: 1, dx: 12, dy: 6, testo: "−0,51 m" }] }, disturbo] });
+grafico("g-pid", {
+  x: [0, 10], tacche: [0, 2, 4, 6, 8, 10], xl: "tempo (ms)", istanti: [0],
+  pannelli: [{ titolo: "Posizione (m)", unita: "m", cifre: 3, colore: "pos", y: [0, 1.2], tacche: [0, .2, .4, .6, .8, 1, 1.2],
+    f: t => pidSetpoint(t / 1000), righe: [{ y: 1 }],
+    note: [{ x: .562, y: 1.095, punto: 1, dx: 11, dy: -8, testo: "picco 1,095 m (+9,5%)" }] }]
+});
+grafico("g-confronto", { ...tempo, pannelli: [
+  { ...posizione, titolo: "Senza controllo (m)", nome: "senza controllo" },
+  { titolo: "Con il PID (µm)", nome: "con il PID", unita: "µm", cifre: 2, colore: "pos", y: [-2, 2], tacche: [-2, -1, 0, 1, 2], f: t => conDisturbo(pidForza)(t) * 1e6,
+    note: [{ x: 1.0018, y: -1.79, dx: 10, dy: 5, testo: "−1,8 µm" }] },
+  disturbo] });
+
+/* ===== La massa da trascinare: stessa equazione, stessi parametri ===== */
+(() => {
+  const massa = document.getElementById("massa"), molla = document.getElementById("molla"), stelo = document.getElementById("stelo");
+  const disegno = massa.ownerSVGElement, LIM = 70;
+  let x = 0, v = 0, presa = null, prima = 0, attiva = false;
+  function posa() {
+    const fine = 330 + x, da = 46, a = fine - 32, n = 9;
+    let d = `M14 62H${da}`;
+    for (let i = 0; i < n; i++) d += `L${(da + (a - da) * (i + .5) / n).toFixed(1)} ${i % 2 ? 84 : 40}`;
+    molla.setAttribute("d", d + `L${a.toFixed(1)} 62H${fine.toFixed(1)}`);
+    stelo.setAttribute("d", `M${(fine - 189).toFixed(1)} 127V157M${(fine - 189).toFixed(1)} 142H${fine.toFixed(1)}`);
+    massa.setAttribute("transform", `translate(${x.toFixed(1)} 0)`);
+  }
+  function passo(ora) {
+    if (presa !== null) { attiva = false; return; }
+    let dt = Math.min(.05, (ora - prima) / 1000); prima = ora;
+    for (const h = .001; dt > 0; dt -= h) { v += (-b * v - k * x) / m * h; x += v * h; }
+    x = Math.max(-LIM, Math.min(LIM, x));
+    if (Math.abs(x) < .15 && Math.abs(v) < 1) { x = v = 0; attiva = false; posa(); return; }
+    posa(); requestAnimationFrame(passo);
+  }
+  const libera = () => { if (!attiva) { attiva = true; prima = performance.now(); requestAnimationFrame(passo); } };
+  const puntoX = e => (e.clientX - disegno.getBoundingClientRect().left) * 640 / disegno.getBoundingClientRect().width;
+  massa.onpointerdown = e => { presa = puntoX(e) - x; v = 0; massa.setPointerCapture(e.pointerId); e.preventDefault(); };
+  massa.onpointermove = e => { if (presa !== null) { x = Math.max(-LIM, Math.min(LIM, puntoX(e) - presa)); posa(); } };
+  massa.onpointerup = massa.onpointercancel = () => { if (presa !== null) { presa = null; libera(); } };
+  document.getElementById("spinta").onclick = () => { v += 720; libera(); };
+  posa();
+})();
+</script>
 </body>
 </html>
